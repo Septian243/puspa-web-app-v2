@@ -90,8 +90,8 @@ export default function FormTambahTerapis({
       newErrors.telepon = "Nomor telepon wajib diisi";
     } else if (!/^[0-9]+$/.test(formData.telepon)) {
       newErrors.telepon = "Nomor telepon hanya boleh angka";
-    } else if (formData.telepon.length < 8) {
-      newErrors.telepon = "Nomor telepon minimal 8 digit";
+    } else if (formData.telepon.length < 6) {
+      newErrors.telepon = "Nomor telepon minimal 6 digit";
     }
 
     if (!formData.password.trim()) {

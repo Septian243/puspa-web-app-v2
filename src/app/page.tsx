@@ -77,7 +77,8 @@ export default function Page() {
     return (
       formData.orangTua.trim() !== "" &&
       formData.statusOrtu.trim() !== "" &&
-      formData.nomorTelepon.trim() !== "" &&
+      formData.nomorTelepon.length >= 6 &&
+      formData.nomorTelepon.length <= 14 &&
       formData.email.trim() !== ""
     );
   };
@@ -160,8 +161,8 @@ export default function Page() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Prevent submission if not on final step or if final step is invalid
-    if (currentStep !== 3 || !isStep3Valid()) {
+    // Prevent submission if not on final step or if any step is invalid
+    if (currentStep !== 3 || !isStep3Valid() || !isStep2Valid() || !isStep1Valid()) {
       return;
     }
 
@@ -373,7 +374,9 @@ export default function Page() {
                 type="button"
                 disabled={!isStep1Valid()}
                 onClick={() => isStep1Valid() && setCurrentStep(2)}
-                className="cursor-pointer relative z-10 flex flex-col items-center group focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                className={`relative z-10 flex flex-col items-center group focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
+                  isStep1Valid() ? "cursor-pointer" : "cursor-not-allowed"
+                }`}
               >
                 <div
                   className={`w-9 h-9 rounded-full flex items-center justify-center border-2 font-bold text-xs transition-all duration-300 ${
@@ -400,7 +403,9 @@ export default function Page() {
                 onClick={() =>
                   isStep1Valid() && isStep2Valid() && setCurrentStep(3)
                 }
-                className="cursor-pointer relative z-10 flex flex-col items-center group focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                className={`relative z-10 flex flex-col items-center group focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
+                  isStep1Valid() && isStep2Valid() ? "cursor-pointer" : "cursor-not-allowed"
+                }`}
               >
                 <div
                   className={`w-9 h-9 rounded-full flex items-center justify-center border-2 font-bold text-xs transition-all duration-300 ${
@@ -797,9 +802,9 @@ export default function Page() {
                     currentStep === 1 ? !isStep1Valid() : !isStep2Valid()
                   }
                   onClick={() => setCurrentStep((prev) => prev + 1)}
-                  className={`px-6 py-2.5 font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer text-sm ${
+                  className={`px-6 py-2.5 font-bold rounded-xl transition-all flex items-center gap-2 text-sm ${
                     (currentStep === 1 ? isStep1Valid() : isStep2Valid())
-                      ? "bg-[#2B7A75] text-white hover:bg-[#1E5C58] shadow-md shadow-teal-500/10"
+                      ? "bg-[#2B7A75] text-white hover:bg-[#1E5C58] shadow-md shadow-teal-500/10 cursor-pointer"
                       : "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200"
                   }`}
                 >
@@ -810,9 +815,9 @@ export default function Page() {
                 <button
                   type="submit"
                   disabled={mutation.isPending || !isStep3Valid()}
-                  className={`px-6 py-2.5 font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer text-sm ${
+                  className={`px-6 py-2.5 font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-sm ${
                     isStep3Valid() && !mutation.isPending
-                      ? "bg-[#2B7A75] text-white hover:bg-[#1E5C58] shadow-lg shadow-teal-500/30"
+                      ? "bg-[#2B7A75] text-white hover:bg-[#1E5C58] shadow-lg shadow-teal-500/30 cursor-pointer"
                       : "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200"
                   }`}
                 >

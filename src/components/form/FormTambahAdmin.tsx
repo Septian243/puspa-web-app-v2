@@ -89,8 +89,8 @@ export default function FormTambahAdmin({
       newErrors.admin_phone = "Nomor telepon wajib diisi";
     } else if (!/^[0-9]+$/.test(form.admin_phone)) {
       newErrors.admin_phone = "Nomor telepon hanya boleh angka";
-    } else if (form.admin_phone.length < 8) {
-      newErrors.admin_phone = "Nomor telepon minimal 8 digit";
+    } else if (form.admin_phone.length < 6) {
+      newErrors.admin_phone = "Nomor telepon minimal 6 digit";
     }
 
     if (!form.username.trim()) {

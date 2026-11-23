@@ -159,8 +159,8 @@ export default function FormSekolah({
       newErrors.telepon = "Nomor telepon wajib diisi";
     } else if (!/^[0-9]+$/.test(form.telepon)) {
       newErrors.telepon = "Nomor telepon hanya boleh angka";
-    } else if (form.telepon.length < 8) {
-      newErrors.telepon = "Nomor telepon minimal 8 digit";
+    } else if (form.telepon.length < 6) {
+      newErrors.telepon = "Nomor telepon minimal 6 digit";
     }
 
     // Validasi password hanya wajib pada mode tambah
