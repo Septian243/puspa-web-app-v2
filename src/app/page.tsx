@@ -62,11 +62,22 @@ export default function Page() {
     pilihanLayanan: [] as string[],
   });
 
+  const isDateInFuture = (dateStr: string) => {
+    if (!dateStr) return false;
+    const today = new Date().toLocaleDateString("en-CA");
+    return dateStr > today;
+  };
+
+  const isValidEmail = (email: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  };
+
   const isStep1Valid = () => {
     return (
       formData.namaLengkap.trim() !== "" &&
       formData.tempatLahir.trim() !== "" &&
       formData.tanggalLahir.trim() !== "" &&
+      !isDateInFuture(formData.tanggalLahir) &&
       formData.jenisKelamin.trim() !== "" &&
       formData.alamat.trim() !== "" &&
       formData.keluhan.trim() !== ""
@@ -79,7 +90,7 @@ export default function Page() {
       formData.statusOrtu.trim() !== "" &&
       formData.nomorTelepon.length >= 6 &&
       formData.nomorTelepon.length <= 14 &&
-      formData.email.trim() !== ""
+      isValidEmail(formData.email)
     );
   };
 
@@ -89,6 +100,10 @@ export default function Page() {
 
   useEffect(() => {
     if (formData.tanggalLahir) {
+      if (isDateInFuture(formData.tanggalLahir)) {
+        setFormData((prev) => ({ ...prev, usia: "" }));
+        return;
+      }
       const today = new Date();
       const birthDate = new Date(formData.tanggalLahir);
       let age = today.getFullYear() - birthDate.getFullYear();
@@ -96,7 +111,7 @@ export default function Page() {
       if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
         age--;
       }
-      setFormData((prev) => ({ ...prev, usia: String(age) }));
+      setFormData((prev) => ({ ...prev, usia: String(Math.max(0, age)) }));
     }
   }, [formData.tanggalLahir]);
 
@@ -496,12 +511,18 @@ export default function Page() {
                         <input
                           type="date"
                           name="tanggalLahir"
+                          max={new Date().toLocaleDateString("en-CA")}
                           value={formData.tanggalLahir}
                           onChange={handleChange}
                           required
                           className="w-full px-3 py-2.5 bg-gray-50/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75] focus:bg-white focus:border-transparent outline-none transition-all text-sm text-gray-600"
                         />
                       </div>
+                      {isDateInFuture(formData.tanggalLahir) && (
+                        <p className="text-[11px] text-red-500 font-medium mt-1">
+                          Tanggal lahir tidak boleh melebihi hari ini.
+                        </p>
+                      )}
                     </div>
                     <div className="space-y-1.5 w-16">
                       <label className="text-sm font-semibold text-gray-700">
@@ -722,6 +743,11 @@ export default function Page() {
                         placeholder="alamat@email.com"
                         className="w-full pl-11 pr-4 py-3 bg-gray-50/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75] focus:bg-white focus:border-transparent outline-none transition-all text-gray-700"
                       />
+                      {formData.email.trim().length > 0 && !isValidEmail(formData.email) && (
+                        <p className="text-xs text-amber-600 font-medium mt-1">
+                          Format email belum valid (contoh: nama@email.com).
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
