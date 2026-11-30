@@ -224,6 +224,7 @@ export default function FormUbahTerapis({
                 <input
                   type="tel"
                   name="telepon"
+                  placeholder="081234567890"
                   value={formData.telepon}
                   onChange={handleChange}
                   inputMode="numeric"

@@ -20,48 +20,57 @@ import {
 } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { registerUser } from "@/lib/api/register";
+import {
+  createHandleChange,
+  isValidLaravelEmail,
+  isValidUsername,
+} from "@/lib/formUtils";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const [form, setForm] = useState({
+    email: "",
+    username: "",
+    password: "",
+  });
   const [emailError, setEmailError] = useState<string | null>(null);
   const [usernameError, setUsernameError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const isFilled = email && username && password;
+  const isFilled = form.email && form.username && form.password;
 
   const validations = [
-    { text: "Minimal 8 karakter", valid: password.length >= 8 },
-    { text: "Huruf kapital (A-Z)", valid: /[A-Z]/.test(password) },
-    { text: "Memuat angka (0-9)", valid: /\d/.test(password) },
+    { text: "Minimal 8 karakter", valid: form.password.length >= 8 },
+    { text: "Huruf kapital (A-Z)", valid: /[A-Z]/.test(form.password) },
+    { text: "Memuat angka (0-9)", valid: /\d/.test(form.password) },
     {
       text: "Simbol spesial (contoh: !@#$%)",
-      valid: /[!@#$%^&*(),.?":{}|<>]/.test(password),
+      valid: /[!@#$%^&*(),.?":{}|<>]/.test(form.password),
     },
   ];
 
-  const validateEmail = (value: string) => {
-    if (!/\S+@\S+\.\S+/.test(value)) {
-      setEmailError("Format email tidak valid");
-    } else {
-      setEmailError(null);
-    }
-    setEmail(value);
-  };
-
-  const validateUsername = (value: string) => {
-    if (!value) {
-      setUsernameError("Nama pengguna tidak boleh kosong");
-    } else if (!/^[a-zA-Z0-9_]+$/.test(value)) {
-      setUsernameError("Hanya huruf, angka, dan garis bawah (_)");
-    } else {
-      setUsernameError(null);
-    }
-    setUsername(value);
-  };
+  const handleChange = createHandleChange(setForm, {
+    afterChange: (name, value) => {
+      if (name === "email") {
+        if (!value) {
+          setEmailError("Email wajib diisi");
+        } else if (!isValidLaravelEmail(value)) {
+          setEmailError("Format email tidak valid");
+        } else {
+          setEmailError(null);
+        }
+      } else if (name === "username") {
+        if (!value) {
+          setUsernameError("Nama pengguna tidak boleh kosong");
+        } else if (!isValidUsername(value)) {
+          setUsernameError("Minimal 3 karakter (hanya huruf, angka, dan _)");
+        } else {
+          setUsernameError(null);
+        }
+      }
+    },
+  });
 
   const mutation = useMutation({
     mutationFn: registerUser,
@@ -73,7 +82,7 @@ export default function RegisterPage() {
         );
       } else {
         router.push(
-          `/auth/timer_verif_email?email=${encodeURIComponent(email)}&type=register`,
+          `/auth/timer_verif_email?email=${encodeURIComponent(form.email)}&type=register`,
         );
       }
     },
@@ -87,13 +96,20 @@ export default function RegisterPage() {
     e.preventDefault();
     setServerError(null);
 
-    if (!isFilled || emailError || usernameError) return;
+    if (
+      !isFilled ||
+      emailError ||
+      usernameError ||
+      !isValidLaravelEmail(form.email) ||
+      !isValidUsername(form.username)
+    )
+      return;
     if (!validations.every((rule) => rule.valid)) return;
 
     // simpan email untuk halaman verifikasi
-    localStorage.setItem("registered_email", email);
+    localStorage.setItem("registered_email", form.email);
 
-    mutation.mutate({ username, email, password });
+    mutation.mutate(form);
   };
 
   return (
@@ -198,7 +214,7 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          <form onSubmit={handleRegister} className="space-y-5">
+          <form onSubmit={handleRegister} autoComplete="off"  className="space-y-5">
             {/* Alamat Email */}
             <div className="space-y-1.5">
               <label className="text-sm font-semibold text-gray-700 ml-1">
@@ -210,8 +226,9 @@ export default function RegisterPage() {
                 </div>
                 <input
                   type="email"
-                  value={email}
-                  onChange={(e) => validateEmail(e.target.value)}
+                  name="email"
+                  value={form.email}
+                  onChange={handleChange}
                   required
                   placeholder="nama@email.com"
                   className={`w-full pl-12 pr-4 py-3.5 bg-gray-50 border rounded-xl outline-none transition-all text-gray-700
@@ -240,8 +257,11 @@ export default function RegisterPage() {
                 </div>
                 <input
                   type="text"
-                  value={username}
-                  onChange={(e) => validateUsername(e.target.value)}
+                  name="username"
+                  value={form.username}
+                  onChange={handleChange}
+                  maxLength={50}
+                  autoComplete="off"
                   required
                   placeholder="Pilih nama pengguna"
                   className={`w-full pl-12 pr-4 py-3.5 bg-gray-50 border rounded-xl outline-none transition-all text-gray-700
@@ -270,8 +290,10 @@ export default function RegisterPage() {
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  name="password"
+                  value={form.password}
+                  onChange={handleChange}
+                  autoComplete="new-password"
                   required
                   placeholder="Buat kata sandi kuat"
                   className="w-full pl-12 pr-12 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none transition-all text-gray-700 font-medium focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10 hover:border-gray-300"

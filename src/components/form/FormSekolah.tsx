@@ -19,9 +19,10 @@ import {
   ChevronDown,
   UserCog,
   Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { Sekolah } from "@/lib/api/data_sekolah";
-import { createHandleChange } from "@/lib/formUtils";
+import { createHandleChange, isValidLaravelEmail, isValidUsername, FormActionResult } from "@/lib/formUtils";
 
 export type FormSekolahState = {
   nama: string;
@@ -37,7 +38,7 @@ interface FormSekolahProps {
   open: boolean;
   mode: "tambah" | "ubah";
   onClose: () => void;
-  onSubmit: (data: FormSekolahState) => void;
+  onSubmit: (data: FormSekolahState) => Promise<FormActionResult | void> | void;
   initialData?: Sekolah | null;
   submitting?: boolean;
 }
@@ -75,6 +76,7 @@ export default function FormSekolah({
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
+  const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = createHandleChange(setForm, {
@@ -121,6 +123,7 @@ export default function FormSekolah({
         });
       }
       setErrors({});
+      setServerError(null);
       setShowPassword(false);
     }
   }, [open, isEdit, initialData]);
@@ -147,11 +150,13 @@ export default function FormSekolah({
       newErrors.username = "Nama pengguna wajib diisi";
     } else if (/\s/.test(form.username)) {
       newErrors.username = "Nama pengguna tidak boleh mengandung spasi";
+    } else if (!isValidUsername(form.username)) {
+      newErrors.username = "Nama pengguna minimal 3 karakter (hanya huruf, angka, dan _)";
     }
 
     if (!form.email.trim()) {
       newErrors.email = "Email wajib diisi";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    } else if (!isValidLaravelEmail(form.email)) {
       newErrors.email = "Format email tidak valid";
     }
 
@@ -180,16 +185,25 @@ export default function FormSekolah({
   };
 
   // ================= SUBMIT =================
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
+    setServerError(null);
 
     const validationErrors = validate();
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) return;
 
-    onSubmit(form);
+    const res = await onSubmit(form);
+    if (res && res.success === false) {
+      if (res.errors && Object.keys(res.errors).length > 0) {
+        setErrors(res.errors as FormErrors);
+      }
+      if (res.message) {
+        setServerError(res.message);
+      }
+    }
   };
 
   // Styling dinamis berdasarkan mode (Tambah: Toska | Ubah: Amber)
@@ -258,8 +272,20 @@ export default function FormSekolah({
           {/* Form Content */}
           <form
             onSubmit={handleSubmit}
+            autoComplete="off"
             className="flex-1 p-6 space-y-4 overflow-y-auto"
           >
+            {/* Banner Error dari Server / Validasi */}
+            {serverError && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-3 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-2.5 text-red-700 text-xs font-semibold leading-relaxed"
+              >
+                <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                <span>{serverError}</span>
+              </motion.div>
+            )}
             {/* 1. Nama Sekolah */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
@@ -382,6 +408,8 @@ export default function FormSekolah({
                   placeholder="jamsaren01"
                   value={form.username}
                   onChange={handleChange}
+                  maxLength={50}
+                  autoComplete="off"
                   className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.username
                       ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
                       : `border-gray-200 focus:bg-white focus:ring-4 ${focusBorderColor}`
@@ -441,7 +469,7 @@ export default function FormSekolah({
                 <input
                   type="tel"
                   name="telepon"
-                  placeholder="628956567878980"
+                  placeholder="081234567890"
                   value={form.telepon}
                   inputMode="numeric"
                   minLength={6}
@@ -482,6 +510,7 @@ export default function FormSekolah({
                     placeholder="••••••••••••"
                     value={form.password}
                     onChange={handleChange}
+                    autoComplete="new-password"
                     className={`w-full pl-11 pr-11 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.password
                         ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
                         : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"

@@ -360,6 +360,7 @@ export default function FormUbahPatient({
                         <input
                           type="tel"
                           name="father_phone"
+                          placeholder="081234567890"
                           value={form.father_phone}
                           onChange={handleChange}
                           inputMode="numeric"
@@ -423,6 +424,7 @@ export default function FormUbahPatient({
                         <input
                           type="tel"
                           name="mother_phone"
+                          placeholder="081234567890"
                           value={form.mother_phone}
                           onChange={handleChange}
                           inputMode="numeric"
@@ -489,6 +491,7 @@ export default function FormUbahPatient({
                         <input
                           type="tel"
                           name="guardian_phone"
+                          placeholder="081234567890"
                           value={form.guardian_phone}
                           onChange={handleChange}
                           inputMode="numeric"

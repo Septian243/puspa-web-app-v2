@@ -22,6 +22,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import FormTambahAdmin from "@/components/form/FormTambahAdmin";
 import FormUbahAdmin from "@/components/form/FormUbahAdmin";
 import FormHapusAdmin from "@/components/form/FormHapusAdmin";
+import { extractBackendErrors } from "@/lib/formUtils";
 import {
   getAdmins,
   getAdminById,
@@ -244,30 +245,12 @@ export default function AdminPage() {
       fetchAdmins();
       return { success: true };
     } catch (error: any) {
-      const resData = error.response?.data;
-      const backendErrors: Record<string, string> = {};
-
-      if (resData?.errors && typeof resData.errors === "object") {
-        for (const [key, val] of Object.entries(resData.errors)) {
-          if (Array.isArray(val) && val.length > 0) {
-            backendErrors[key] = val[0] as string;
-          } else if (typeof val === "string") {
-            backendErrors[key] = val;
-          }
-        }
-      }
-
-      const message =
-        resData?.message ||
-        (Object.values(backendErrors)[0] ?? "Gagal menyimpan data admin. Silakan periksa kembali input Anda.");
-
-      console.warn("Validasi tambah admin gagal:", message, backendErrors);
-
-      return {
-        success: false,
-        message,
-        errors: backendErrors,
-      };
+      const result = extractBackendErrors(
+        error,
+        "Gagal menyimpan data admin. Silakan periksa kembali input Anda.",
+      );
+      console.warn("Validasi tambah admin gagal:", result.message, result.errors);
+      return result;
     }
   };
 

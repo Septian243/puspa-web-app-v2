@@ -27,6 +27,13 @@ import FormSekolah, { FormSekolahState } from "@/components/form/FormSekolah";
 import FormDetailSekolah from "@/components/form/FormDetailSekolah";
 import FormHapusSekolah from "@/components/form/FormHapusSekolah";
 import { showSuccessToast, showErrorToast, handleApiError } from "@/lib/toast";
+import { extractBackendErrors } from "@/lib/formUtils";
+
+const SCHOOL_FIELD_MAP: Record<string, string> = {
+  school_name: "nama",
+  school_phone: "telepon",
+  school_address: "alamat",
+};
 
 export default function DataSekolahPage() {
   const [dataSekolah, setDataSekolah] = useState<Sekolah[]>([]);
@@ -129,8 +136,13 @@ export default function DataSekolahPage() {
       setShowEdit(false);
       setSelectedSekolah(null);
       await fetchData(search);
+      return { success: true };
     } catch (err: any) {
-      handleApiError(err, "Gagal memperbarui data sekolah");
+      return extractBackendErrors(
+        err,
+        "Gagal memperbarui data sekolah",
+        SCHOOL_FIELD_MAP
+      );
     } finally {
       setSubmitting(false);
     }
@@ -139,7 +151,11 @@ export default function DataSekolahPage() {
   const handleSaveSekolah = async (formData: FormSekolahState) => {
     if (!formData.password) {
       showErrorToast("Password wajib diisi untuk pembuatan akun sekolah.");
-      return;
+      return {
+        success: false,
+        message: "Password wajib diisi untuk pembuatan akun sekolah.",
+        errors: { password: "Password wajib diisi" },
+      };
     }
 
     setSubmitting(true);
@@ -160,8 +176,13 @@ export default function DataSekolahPage() {
       );
       setShowTambah(false);
       await fetchData(search);
+      return { success: true };
     } catch (err: any) {
-      handleApiError(err, "Gagal menambahkan sekolah baru");
+      return extractBackendErrors(
+        err,
+        "Gagal menambahkan sekolah baru",
+        SCHOOL_FIELD_MAP
+      );
     } finally {
       setSubmitting(false);
     }

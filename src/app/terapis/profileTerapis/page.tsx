@@ -340,7 +340,7 @@ export default function ProfilePage() {
                         minLength={6}
                         maxLength={14}
                         className="w-full p-3 text-sm font-bold border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2B7A75]/10 focus:border-[#2B7A75] bg-gray-50/50 transition-all duration-300"
-                        placeholder="Telepon"
+                        placeholder="081234567890"
                       />
                     </div>
 

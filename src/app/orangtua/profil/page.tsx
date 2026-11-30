@@ -343,7 +343,7 @@ export default function ProfileOrangtuaPage() {
                     minLength={6}
                     maxLength={14}
                     className="border border-gray-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-[#2B7A75]/10 focus:border-[#2B7A75] transition-all text-sm font-semibold text-gray-700 bg-white"
-                    placeholder="Contoh: 0812..."
+                    placeholder="081234567890"
                   />
                 </div>
 

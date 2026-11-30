@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { registrationChild, RegistrationPayload } from "@/lib/api/registration";
 import { handleApiError, showSuccessToast } from "@/lib/api-error";
 import { useMutation } from "@tanstack/react-query";
-import { createHandleChange } from "@/lib/formUtils";
+import { createHandleChange, isValidLaravelEmail } from "@/lib/formUtils";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -68,10 +68,6 @@ export default function Page() {
     return dateStr > today;
   };
 
-  const isValidEmail = (email: string) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  };
-
   const isStep1Valid = () => {
     return (
       formData.namaLengkap.trim() !== "" &&
@@ -90,7 +86,7 @@ export default function Page() {
       formData.statusOrtu.trim() !== "" &&
       formData.nomorTelepon.length >= 6 &&
       formData.nomorTelepon.length <= 14 &&
-      isValidEmail(formData.email)
+      isValidLaravelEmail(formData.email)
     );
   };
 
@@ -721,7 +717,7 @@ export default function Page() {
                         minLength={6}
                         maxLength={14}
                         required
-                        placeholder="Contoh: 08123456789"
+                        placeholder="081234567890"
                         className="w-full pl-11 pr-4 py-3 bg-gray-50/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75] focus:bg-white focus:border-transparent outline-none transition-all text-gray-700"
                       />
                     </div>
@@ -743,7 +739,7 @@ export default function Page() {
                         placeholder="alamat@email.com"
                         className="w-full pl-11 pr-4 py-3 bg-gray-50/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75] focus:bg-white focus:border-transparent outline-none transition-all text-gray-700"
                       />
-                      {formData.email.trim().length > 0 && !isValidEmail(formData.email) && (
+                      {formData.email.trim().length > 0 && !isValidLaravelEmail(formData.email) && (
                         <p className="text-xs text-amber-600 font-medium mt-1">
                           Format email belum valid (contoh: nama@email.com).
                         </p>

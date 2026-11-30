@@ -16,7 +16,7 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
-import { createHandleChange } from "@/lib/formUtils";
+import { createHandleChange, isValidLaravelEmail, isValidUsername } from "@/lib/formUtils";
 
 interface FormTambahAdminProps {
   open: boolean;
@@ -81,7 +81,7 @@ export default function FormTambahAdmin({
 
     if (!form.email.trim()) {
       newErrors.email = "Email wajib diisi";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    } else if (!isValidLaravelEmail(form.email)) {
       newErrors.email = "Format email tidak valid";
     }
 
@@ -97,10 +97,8 @@ export default function FormTambahAdmin({
       newErrors.username = "Nama pengguna wajib diisi";
     } else if (/\s/.test(form.username)) {
       newErrors.username = "Nama pengguna tidak boleh mengandung spasi";
-    } else if (!/^[a-zA-Z0-9]+$/.test(form.username)) {
-      newErrors.username = "Nama pengguna hanya boleh huruf dan angka (tanpa simbol seperti @)";
-    } else if (form.username.length < 3) {
-      newErrors.username = "Nama pengguna minimal 3 karakter";
+    } else if (!isValidUsername(form.username)) {
+      newErrors.username = "Nama pengguna minimal 3 karakter (hanya huruf, angka, dan _)";
     }
 
     if (!form.password.trim()) {
@@ -212,7 +210,7 @@ export default function FormTambahAdmin({
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <form onSubmit={handleSubmit} autoComplete="off" className="p-6 space-y-4">
             {/* Banner Error dari Server / Validasi */}
             {serverError && (
               <motion.div
@@ -293,7 +291,7 @@ export default function FormTambahAdmin({
                 <input
                   type="tel"
                   name="admin_phone"
-                  placeholder="08123456789"
+                  placeholder="081234567890"
                   value={form.admin_phone}
                   onChange={handleChange}
                   inputMode="numeric"
@@ -326,6 +324,8 @@ export default function FormTambahAdmin({
                   placeholder="adminBudi"
                   value={form.username}
                   onChange={handleChange}
+                  maxLength={50}
+                  autoComplete="off"
                   className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.username ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
                 />
               </div>
@@ -335,7 +335,7 @@ export default function FormTambahAdmin({
                 </p>
               ) : (
                 <p className="text-[11px] text-gray-400 mt-1 pl-1">
-                  Hanya huruf dan angka tanpa spasi/simbol (contoh: adminBudi1).
+                  Hanya huruf, angka, dan _ tanpa spasi (contoh: adminBudi1).
                 </p>
               )}
             </div>
@@ -357,6 +357,7 @@ export default function FormTambahAdmin({
                   placeholder="••••••••••••"
                   value={form.password}
                   onChange={handleChange}
+                  autoComplete="new-password"
                   className={`w-full pl-11 pr-12 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.password ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
                 />
                 <button

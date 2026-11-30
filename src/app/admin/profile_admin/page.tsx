@@ -411,7 +411,7 @@ export default function ProfilePage() {
                         minLength={6}
                         maxLength={14}
                         className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#81B7A9]/40 focus:border-[#2B7A75] outline-none transition-all font-medium text-gray-700 shadow-sm"
-                        placeholder="0812xxxxxx"
+                        placeholder="081234567890"
                       />
                     </div>
 

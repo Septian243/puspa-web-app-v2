@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mail, ArrowLeft, KeyRound, Home } from "lucide-react";
 import { forgotPassword } from "@/lib/api/forgotpassword";
+import { sanitizeEmail, isValidLaravelEmail } from "@/lib/formUtils";
 
 export default function LupaPasswordPage() {
   const [email, setEmail] = useState("");
@@ -19,6 +20,10 @@ export default function LupaPasswordPage() {
     e.preventDefault();
     if (!email.trim()) {
       setError("Email wajib diisi.");
+      return;
+    }
+    if (!isValidLaravelEmail(email)) {
+      setError("Format email tidak valid.");
       return;
     }
 
@@ -145,7 +150,7 @@ export default function LupaPasswordPage() {
                   className={`w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none transition-all text-gray-700 font-medium focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10 hover:border-gray-300`}
                   value={email}
                   onChange={(e) => {
-                    setEmail(e.target.value);
+                    setEmail(sanitizeEmail(e.target.value));
                     if (error) setError("");
                   }}
                   required

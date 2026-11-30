@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { addPatient, searchGuardians, GuardianOptionItem } from "@/lib/api/data_patient";
 import SelectSekolahPasien from "./SelectSekolahPasien";
-import { createHandleChange } from "@/lib/formUtils";
+import { createHandleChange, isValidLaravelEmail } from "@/lib/formUtils";
 
 interface FormTambahPasienProps {
   open: boolean;
@@ -157,7 +157,11 @@ export default function FormTambahPasien({
     if (!form.guardian_name.trim()) newErrors.guardian_name = REQUIRED_MESSAGE;
     if (!form.guardian_phone.trim())
       newErrors.guardian_phone = REQUIRED_MESSAGE;
-    if (!form.email.trim()) newErrors.email = REQUIRED_MESSAGE;
+    if (!form.email.trim()) {
+      newErrors.email = REQUIRED_MESSAGE;
+    } else if (!isValidLaravelEmail(form.email)) {
+      newErrors.email = "Format email tidak valid";
+    }
     if (form.child_service_choice.length === 0)
       newErrors.child_service_choice = "Pilih minimal 1 layanan";
 
@@ -599,7 +603,7 @@ export default function FormTambahPasien({
                     <input
                       type="tel"
                       name="guardian_phone"
-                      placeholder="0812xxxxxx"
+                      placeholder="081234567890"
                       value={form.guardian_phone}
                       readOnly={parentMode === "existing" && !!selectedGuardian}
                       onChange={handleChange}

@@ -146,6 +146,7 @@ export default function FormUbahAdmin({
                 <input
                   type="tel"
                   name="admin_phone"
+                  placeholder="081234567890"
                   value={form.admin_phone}
                   onChange={handleChange}
                   inputMode="numeric"
