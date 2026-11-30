@@ -189,7 +189,6 @@ export default function FormSekolah({
 
   // ================= SUBMIT =================
   const handleSubmit = async (e: React.FormEvent) => {
-  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     setServerError(null);
@@ -542,8 +541,6 @@ export default function FormSekolah({
                 )}
               </div>
             )}
-
-            </fieldset>
 
             {/* Tombol Aksi */}
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">
