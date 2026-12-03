@@ -54,11 +54,11 @@ function DetailAdmin({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden relative"
+          className="relative w-full max-w-md overflow-hidden bg-white shadow-2xl rounded-3xl"
         >
           {/* Header */}
           <div className="bg-linear-to-br from-[#1E5C58] to-[#2B7A75] p-6 text-white relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl transform translate-x-1/2 -translate-y-1/2 pointer-events-none z-0" />
+            <div className="absolute top-0 right-0 z-0 w-32 h-32 transform translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none bg-white/10 blur-2xl" />
 
             <button
               onClick={onClose}
@@ -67,8 +67,8 @@ function DetailAdmin({
               ✕
             </button>
 
-            <div className="flex items-center gap-4 relative z-10">
-              <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md border border-white/30 text-white">
+            <div className="relative z-10 flex items-center gap-4">
+              <div className="flex items-center justify-center text-white border w-14 h-14 bg-white/20 rounded-2xl backdrop-blur-md border-white/30">
                 <UserCircle2 className="w-8 h-8" />
               </div>
               <div>
@@ -157,7 +157,7 @@ export default function AdminPage() {
     if (s === "aktif" || s === "terverifikasi") {
       return "bg-emerald-50 text-emerald-700 border border-emerald-100";
     }
-    if (s === "ditolak" || s === "nonaktif" || s === "tidak_aktif") {
+    if (s === "tidak terverifikasi" || s === "nonaktif" || s === "tidak_aktif") {
       return "bg-rose-50 text-rose-700 border border-rose-100";
     }
     return "bg-amber-50 text-amber-700 border border-amber-100";
@@ -295,24 +295,24 @@ export default function AdminPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-80px)] bg-transparent w-full">
-      <div className="flex flex-col flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex flex-col flex-1 w-full px-4 py-8 sm:px-6 lg:px-8">
         {/* Page Header & Actions */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <div className="flex flex-col items-start justify-between gap-4 mb-8 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-extrabold text-[#1E5C58] tracking-tight flex items-center gap-2">
               <ShieldCheck className="w-6 h-6 text-[#2B7A75]" />
               Manajemen Admin
             </h1>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="mt-1 text-sm text-gray-500">
               Kelola data seluruh hak akses administrator sistem.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row w-full sm:w-auto items-stretch sm:items-center gap-3">
+          <div className="flex flex-col items-stretch w-full gap-3 sm:flex-row sm:w-auto sm:items-center">
             {/* Search Bar */}
             <div className="relative w-full sm:w-64">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <Search className="h-4 w-4 text-gray-400" />
+                <Search className="w-4 h-4 text-gray-400" />
               </div>
               <input
                 type="text"
@@ -340,7 +340,7 @@ export default function AdminPage() {
           className="bg-transparent md:bg-white rounded-3xl md:shadow-[0_10px_40px_-15px_rgba(0,0,0,0.05)] md:border md:border-teal-50 overflow-hidden flex-1 flex flex-col"
         >
           {/* Desktop Table View */}
-          <div className="hidden md:block overflow-x-auto w-full flex-1">
+          <div className="flex-1 hidden w-full overflow-x-auto md:block">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#F4F9F8] border-b border-teal-100">
@@ -375,7 +375,7 @@ export default function AdminPage() {
                   <tr>
                     <td colSpan={5} className="py-12 text-center text-gray-400">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <Filter className="w-10 h-10 text-gray-300 mb-2" />
+                        <Filter className="w-10 h-10 mb-2 text-gray-300" />
                         <p className="text-sm font-medium">
                           Tidak ada data admin ditemukan.
                         </p>
@@ -388,10 +388,10 @@ export default function AdminPage() {
                       key={admin.admin_id}
                       className="hover:bg-[#F4F9F8]/50 transition-colors group"
                     >
-                      <td className="py-4 px-6 text-sm text-gray-500 font-medium text-center">
+                      <td className="px-6 py-4 text-sm font-medium text-center text-gray-500">
                         {startIndex + i + 1}
                       </td>
-                      <td className="py-4 px-6">
+                      <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-[#E6F3F0] text-[#2B7A75] flex items-center justify-center font-bold text-sm shrink-0">
                             {(admin.admin_name || "?").charAt(0).toUpperCase()}
@@ -406,7 +406,7 @@ export default function AdminPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="py-4 px-6">
+                      <td className="px-6 py-4">
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1.5 text-xs text-gray-600 font-medium whitespace-nowrap">
                             <Mail className="w-3.5 h-3.5 text-gray-400" />
@@ -418,7 +418,7 @@ export default function AdminPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="py-4 px-6">
+                      <td className="px-6 py-4">
                         <span
                           className={`inline-flex px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider border
                           ${getStatusBadgeClass(admin.status)}`}
@@ -427,7 +427,7 @@ export default function AdminPage() {
                         </span>
                       </td>
 
-                      <td className="py-4 px-6">
+                      <td className="px-6 py-4">
                         <div className="flex items-center justify-center gap-2">
                           <button
                             onClick={() => handleDetail(admin.admin_id)}
@@ -441,7 +441,7 @@ export default function AdminPage() {
                               setSelectedAdmin(admin);
                               setShowUbah(true);
                             }}
-                            className="cursor-pointer p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
+                            className="p-2 text-gray-400 transition-all rounded-lg cursor-pointer hover:text-amber-600 hover:bg-amber-50"
                             title="Ubah"
                           >
                             <Pencil size={18} strokeWidth={2.5} />
@@ -451,7 +451,7 @@ export default function AdminPage() {
                               setDeleteId(admin.admin_id);
                               setShowHapus(true);
                             }}
-                            className="cursor-pointer p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                            className="p-2 text-gray-400 transition-all rounded-lg cursor-pointer hover:text-red-600 hover:bg-red-50"
                             title="Hapus"
                           >
                             <Trash2 size={18} strokeWidth={2.5} />
@@ -466,15 +466,15 @@ export default function AdminPage() {
           </div>
 
           {/* Mobile Card View */}
-          <div className="md:hidden flex-1 w-full space-y-4">
+          <div className="flex-1 w-full space-y-4 md:hidden">
             {isFetching ? (
-              <div className="py-12 flex flex-col items-center justify-center gap-3 text-gray-400 bg-white rounded-3xl border border-teal-50 shadow-xs">
+              <div className="flex flex-col items-center justify-center gap-3 py-12 text-gray-400 bg-white border shadow-xs rounded-3xl border-teal-50">
                 <div className="w-8 h-8 border-4 border-teal-100 border-t-[#2B7A75] rounded-full animate-spin"></div>
                 <p className="text-sm font-medium">Memuat data...</p>
               </div>
             ) : paginatedAdmins.length === 0 ? (
-              <div className="py-12 flex flex-col items-center justify-center gap-2 text-gray-400 bg-white rounded-3xl border border-teal-50 shadow-xs">
-                <Filter className="w-10 h-10 text-gray-300 mb-2" />
+              <div className="flex flex-col items-center justify-center gap-2 py-12 text-gray-400 bg-white border shadow-xs rounded-3xl border-teal-50">
+                <Filter className="w-10 h-10 mb-2 text-gray-300" />
                 <p className="text-sm font-medium">Tidak ada data ditemukan.</p>
               </div>
             ) : (
@@ -483,8 +483,8 @@ export default function AdminPage() {
                   key={admin.admin_id}
                   className="bg-white border border-teal-50/60 rounded-3xl p-5 shadow-[0_4px_20px_-4px_rgba(43,122,117,0.06)]"
                 >
-                  <div className="flex justify-between items-start gap-2 mb-4">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-start justify-between gap-2 mb-4">
+                    <div className="flex items-center min-w-0 gap-3">
                       <div className="w-12 h-12 rounded-full bg-teal-50 border border-teal-100/50 text-[#2B7A75] flex items-center justify-center font-bold text-base shrink-0 shadow-xs">
                         {(admin.admin_name || "?").charAt(0).toUpperCase()}
                       </div>
@@ -538,7 +538,7 @@ export default function AdminPage() {
                           setSelectedAdmin(admin);
                           setShowUbah(true);
                         }}
-                        className="cursor-pointer p-2 bg-white hover:bg-amber-50 border border-amber-100/60 text-amber-600 rounded-xl shadow-2xs active:scale-90 transition-all"
+                        className="p-2 transition-all bg-white border cursor-pointer hover:bg-amber-50 border-amber-100/60 text-amber-600 rounded-xl shadow-2xs active:scale-90"
                         title="Ubah"
                       >
                         <Pencil size={15} strokeWidth={2.5} />
@@ -548,7 +548,7 @@ export default function AdminPage() {
                           setDeleteId(admin.admin_id);
                           setShowHapus(true);
                         }}
-                        className="cursor-pointer p-2 bg-white hover:bg-red-50 border border-red-100/60 text-red-500 rounded-xl shadow-2xs active:scale-90 transition-all"
+                        className="p-2 text-red-500 transition-all bg-white border cursor-pointer hover:bg-red-50 border-red-100/60 rounded-xl shadow-2xs active:scale-90"
                         title="Hapus"
                       >
                         <Trash2 size={15} strokeWidth={2.5} />
@@ -562,8 +562,8 @@ export default function AdminPage() {
 
           {/* Pagination */}
           {totalPages > 0 && (
-            <div className="bg-white border border-teal-50 md:border-none border-t md:border-t-gray-100 p-4 px-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-3xl md:rounded-none shadow-xs md:shadow-none mt-2 md:mt-0">
-              <p className="text-xs sm:text-sm font-medium text-gray-500">
+            <div className="flex flex-col items-center justify-between gap-4 p-4 px-6 mt-2 bg-white border border-t shadow-xs border-teal-50 md:border-none md:border-t-gray-100 sm:flex-row rounded-3xl md:rounded-none md:shadow-none md:mt-0">
+              <p className="text-xs font-medium text-gray-500 sm:text-sm">
                 Menampilkan{" "}
                 <span className="font-bold text-[#1E5C58]">
                   {paginatedAdmins.length === 0 ? 0 : startIndex + 1}
@@ -593,8 +593,8 @@ export default function AdminPage() {
                       key={i}
                       onClick={() => setCurrentPage(i + 1)}
                       className={`cursor-pointer shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs font-bold transition-all ${currentPage === i + 1
-                          ? "bg-[#2B7A75] text-white shadow-sm scale-110"
-                          : "text-gray-400 hover:bg-gray-50"
+                        ? "bg-[#2B7A75] text-white shadow-sm scale-110"
+                        : "text-gray-400 hover:bg-gray-50"
                         }`}
                     >
                       {i + 1}

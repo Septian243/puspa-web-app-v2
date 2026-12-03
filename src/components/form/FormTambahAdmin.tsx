@@ -171,16 +171,16 @@ export default function FormTambahAdmin({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden relative max-h-[90vh] overflow-y-auto"
+          className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden relative max-h-[90vh] flex flex-col"
         >
           {/* Custom Scrollbar for inner content */}
           <style
             dangerouslySetInnerHTML={{
               __html: `
-            .overflow-y-auto::-webkit-scrollbar { width: 5px; }
-            .overflow-y-auto::-webkit-scrollbar-track { background: transparent; }
-            .overflow-y-auto::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-            .overflow-y-auto::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+            .scrollable-body::-webkit-scrollbar { width: 5px; }
+            .scrollable-body::-webkit-scrollbar-track { background: transparent; }
+            .scrollable-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+            .scrollable-body::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
           `,
             }}
           />
@@ -198,7 +198,7 @@ export default function FormTambahAdmin({
             </button>
 
             <div className="flex items-center gap-4 relative z-10">
-              <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md border border-white/30 text-white">
+              <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md border border-white/30 text-white shrink-0">
                 <ShieldPlus className="w-6 h-6" />
               </div>
               <div>
@@ -210,7 +210,9 @@ export default function FormTambahAdmin({
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} autoComplete="off" className="p-6 space-y-4">
+          {/* Body */}
+          <div className="p-6 overflow-y-auto scrollable-body">
+            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
             {/* Banner Error dari Server / Validasi */}
             {serverError && (
               <motion.div
@@ -412,6 +414,7 @@ export default function FormTambahAdmin({
               </button>
             </div>
           </form>
+          </div>
         </motion.div>
       </div>
     </AnimatePresence>

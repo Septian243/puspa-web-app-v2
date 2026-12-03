@@ -13,7 +13,6 @@ import {
   Mail,
   Phone,
   GraduationCap,
-  Loader2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -244,40 +243,42 @@ export default function DataSekolahPage() {
           transition={{ duration: 0.3 }}
           className="bg-transparent md:bg-white rounded-3xl md:shadow-[0_10px_40px_-15px_rgba(0,0,0,0.05)] md:border md:border-teal-50 overflow-hidden flex-1 flex flex-col"
         >
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-24 text-gray-400 gap-3">
-              <Loader2 className="w-8 h-8 animate-spin text-[#2B7A75]" />
-              <p className="text-sm font-medium">Memuat data sekolah...</p>
-            </div>
-          ) : (
-            <>
-              {/* Tampilan Tabel Desktop */}
-              <div className="flex-1 hidden w-full overflow-x-auto md:block">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-[#F4F9F8] border-b border-teal-100/60">
-                      <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider w-16 text-center">
-                        NO
-                      </th>
-                      <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider">
-                        INFO SEKOLAH
-                      </th>
-                      <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider">
-                        JENJANG
-                      </th>
-                      <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider">
-                        KONTAK
-                      </th>
-                      <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider text-center">
-                        STATUS
-                      </th>
-                      <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider text-center">
-                        AKSI
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-50">
-                    {paginatedSekolah.length === 0 ? (
+          {/* Tampilan Tabel Desktop */}
+          <div className="flex-1 hidden w-full overflow-x-auto md:block">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#F4F9F8] border-b border-teal-100/60">
+                  <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider w-16 text-center">
+                    NO
+                  </th>
+                  <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider">
+                    INFO SEKOLAH
+                  </th>
+                  <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider">
+                    JENJANG
+                  </th>
+                  <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider">
+                    KONTAK
+                  </th>
+                  <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider text-center">
+                    STATUS
+                  </th>
+                  <th className="py-4 px-6 text-xs font-bold text-[#1E5C58] uppercase tracking-wider text-center">
+                    AKSI
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-50">
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} className="py-12 text-center text-gray-400">
+                      <div className="flex flex-col items-center justify-center gap-3">
+                        <div className="w-8 h-8 border-4 border-teal-100 border-t-[#2B7A75] rounded-full animate-spin"></div>
+                        <p className="text-sm font-medium">Memuat data...</p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : paginatedSekolah.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="py-12 text-center text-gray-400">
                           <div className="flex flex-col items-center justify-center gap-2">
@@ -383,8 +384,13 @@ export default function DataSekolahPage() {
               </div>
 
               {/* Tampilan Mobile Card */}
-              <div className="flex-1 w-full p-4 space-y-4 md:hidden">
-                {paginatedSekolah.length === 0 ? (
+              <div className="flex-1 w-full space-y-4 md:hidden">
+                {loading ? (
+                  <div className="py-12 flex flex-col items-center justify-center gap-3 text-gray-400 bg-white rounded-3xl border border-teal-50 shadow-xs">
+                    <div className="w-8 h-8 border-4 border-teal-100 border-t-[#2B7A75] rounded-full animate-spin"></div>
+                    <p className="text-sm font-medium">Memuat data...</p>
+                  </div>
+                ) : paginatedSekolah.length === 0 ? (
                   <div className="flex flex-col items-center justify-center gap-2 py-12 text-gray-400 bg-white border shadow-xs rounded-3xl border-teal-50">
                     <Filter className="w-10 h-10 mb-2 text-gray-300" />
                     <p className="text-sm font-medium">Tidak ada data ditemukan.</p>
@@ -513,8 +519,6 @@ export default function DataSekolahPage() {
                   </div>
                 </div>
               )}
-            </>
-          )}
         </motion.div>
       </div>
 
