@@ -31,10 +31,14 @@ export default function LoginPage() {
     onSuccess: (data) => {
       localStorage.setItem("user", JSON.stringify(data));
 
-      switch (data.role) {
-        case "admin":
-          router.push("/admin/dashboard");
-          break;
+      const role = (data.role || "").toLowerCase();
+
+      if (role === "admin" || role.startsWith("admin-")) {
+        router.push("/admin/dashboard");
+        return;
+      }
+
+      switch (role) {
         case "owner":
         case "manager":
           router.push("/owner/dashboard-Owner");
@@ -51,7 +55,11 @@ export default function LoginPage() {
           router.push("/sekolah/dashboard");
           break;
         default:
-          router.push("/");
+          if (data.permissions?.includes("access_admin")) {
+            router.push("/admin/dashboard");
+          } else {
+            router.push("/");
+          }
       }
     },
     onError: (error: LoginErrorResponse) => {

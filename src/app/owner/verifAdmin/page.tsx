@@ -89,10 +89,11 @@ function mapToRoleOptions(roles: AdminRoleItem[]): RoleOption[] {
   return roles
     .filter((role) => role.name.toLowerCase() !== "admin")
     .map((role) => {
-      const style = getRoleIconAndColors(role.name, role.id);
+      const label = role.display_name || role.name;
+      const style = getRoleIconAndColors(label, role.id);
       return {
         id: role.name,
-        title: role.name,
+        title: label,
         desc: role.desc || "Memiliki izin akses menu sesuai pengaturan Hak Akses.",
         icon: style.icon,
         iconBg: style.iconBg,
