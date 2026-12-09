@@ -292,7 +292,8 @@ export default function FormSekolah({
                 <span>{serverError}</span>
               </motion.div>
             )}
-            {/* 1. Nama Sekolah */}
+
+            {/* Nama Sekolah */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
                 Nama Sekolah
@@ -323,7 +324,7 @@ export default function FormSekolah({
               )}
             </div>
 
-            {/* 2. Jenjang */}
+            {/* Jenjang */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
                 Jenjang
@@ -365,7 +366,7 @@ export default function FormSekolah({
               )}
             </div>
 
-            {/* 3. Alamat */}
+            {/* Alamat */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
                 Alamat
@@ -396,40 +397,7 @@ export default function FormSekolah({
               )}
             </div>
 
-            {/* 4. Nama Pengguna */}
-            <div className="space-y-1.5">
-              <label className="ml-1 text-sm font-semibold text-gray-700">
-                Nama Pengguna
-              </label>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <User
-                    className={`h-5 w-5 transition-colors ${errors.username ? "text-red-400" : `text-gray-400 ${iconFocusColor}`
-                      }`}
-                  />
-                </div>
-                <input
-                  type="text"
-                  name="username"
-                  placeholder="jamsaren01"
-                  value={form.username}
-                  onChange={handleChange}
-                  maxLength={50}
-                  autoComplete="off"
-                  className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.username
-                      ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
-                      : `border-gray-200 focus:bg-white focus:ring-4 ${focusBorderColor}`
-                    }`}
-                />
-              </div>
-              {errors.username && (
-                <p className="mt-1 text-xs font-medium text-red-500">
-                  {errors.username}
-                </p>
-              )}
-            </div>
-
-            {/* 5. Email */}
+            {/* Email */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
                 Email
@@ -460,7 +428,7 @@ export default function FormSekolah({
               )}
             </div>
 
-            {/* 6. Telepon */}
+            {/* Telepon */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
                 Telepon
@@ -495,7 +463,40 @@ export default function FormSekolah({
               )}
             </div>
 
-            {/* 7. Password (Hanya muncul saat mode Tambah) */}
+            {/* Nama Pengguna */}
+            <div className="space-y-1.5">
+              <label className="ml-1 text-sm font-semibold text-gray-700">
+                Nama Pengguna
+              </label>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <User
+                    className={`h-5 w-5 transition-colors ${errors.username ? "text-red-400" : `text-gray-400 ${iconFocusColor}`
+                      }`}
+                  />
+                </div>
+                <input
+                  type="text"
+                  name="username"
+                  placeholder="jamsaren01"
+                  value={form.username}
+                  onChange={handleChange}
+                  maxLength={50}
+                  autoComplete="off"
+                  className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.username
+                      ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
+                      : `border-gray-200 focus:bg-white focus:ring-4 ${focusBorderColor}`
+                    }`}
+                />
+              </div>
+              {errors.username && (
+                <p className="mt-1 text-xs font-medium text-red-500">
+                  {errors.username}
+                </p>
+              )}
+            </div>
+
+            {/* Password (Hanya muncul saat mode Tambah) */}
             {!isEdit && (
               <div className="space-y-1.5">
                 <label className="ml-1 text-sm font-semibold text-gray-700">
