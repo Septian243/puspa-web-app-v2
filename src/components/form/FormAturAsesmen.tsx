@@ -1018,7 +1018,8 @@ return (
                 ))}
               </div>
             ) : (
-              /* Single petugas combobox (observasi mode) */
+              <>
+              {/* Single petugas combobox (observasi mode) */}
               <div className="relative" ref={dropdownRef}>
                 <input
                   ref={inputRef}
@@ -1154,17 +1155,18 @@ return (
                     </motion.div>
                   )}
                 </AnimatePresence>
-
-                {/* Info Peran / Spesialisasi Petugas Terpilih */}
-                {selectedPetugas && (selectedPetugas.section || selectedPetugas.role) && (
-                  <div className="mt-2 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50/70 border border-teal-100 text-xs">
-                    <span className="text-gray-500 font-medium">Peran / Spesialisasi:</span>
-                    <span className="font-bold text-[#1E5C58] capitalize">
-                      {selectedPetugas.section || selectedPetugas.role}
-                    </span>
-                  </div>
-                )}
               </div>
+
+              {/* Info Peran / Spesialisasi Petugas Terpilih */}
+              {selectedPetugas && (selectedPetugas.section || selectedPetugas.role) && (
+                <div className="mt-2 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-teal-50/70 border border-teal-100 text-xs">
+                  <span className="text-gray-500 font-medium">Peran / Spesialisasi:</span>
+                  <span className="font-bold text-[#1E5C58] capitalize">
+                    {selectedPetugas.section || selectedPetugas.role}
+                  </span>
+                </div>
+              )}
+              </>
             )}
           </div>
 

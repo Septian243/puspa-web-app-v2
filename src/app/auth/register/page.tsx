@@ -342,7 +342,7 @@ export default function RegisterPage() {
                   <div className="mt-0.5">
                     <ShieldCheck className="w-4 h-4 text-red-500" />
                   </div>
-                  <p className="text-red-606 text-sm font-medium leading-tight">
+                  <p className="text-red-600 text-sm font-medium leading-tight">
                     {serverError}
                   </p>
                 </motion.div>

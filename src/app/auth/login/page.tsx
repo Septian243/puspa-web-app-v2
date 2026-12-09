@@ -245,8 +245,24 @@ export default function LoginPage() {
                   <div className="mt-0.5">
                     <ShieldCheck className="w-4 h-4 text-red-500" />
                   </div>
-                  <p className="text-red-606 text-sm font-medium leading-tight">
+                  <p className="text-red-600 text-sm font-medium leading-tight">
                     {fieldError.general}
+                    {fieldError.needsEmailVerification && fieldError.verificationUserId && (
+                      <>
+                        {" "}
+                        <Link
+                          href={`/auth/timer_verif_email?user_id=${encodeURIComponent(fieldError.verificationUserId)}`}
+                          onClick={() => {
+                            if (fieldError.verificationEmail) {
+                              localStorage.setItem("registered_email", fieldError.verificationEmail);
+                            }
+                          }}
+                          className="underline font-bold text-red-700 hover:text-red-800 transition-colors"
+                        >
+                          di sini.
+                        </Link>
+                      </>
+                    )}
                   </p>
                 </motion.div>
               )}
