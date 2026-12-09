@@ -2024,7 +2024,10 @@ function PresensiContent() {
     queryFn: async () => {
       const res = await getTherapists();
       if (Array.isArray(res)) {
-        return res.map((t: any) => ({
+        return res.filter((t: any) => {
+          const status = String(t.status ?? "").trim().toLowerCase();
+          return status === "terverifikasi" || status === "verified";
+        }).map((t: any) => ({
           id: t.therapist_id ?? t.id,
           name: t.therapist_name,
         }));
