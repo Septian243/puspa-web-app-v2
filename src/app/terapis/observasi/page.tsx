@@ -106,6 +106,7 @@ export default function ObservasiPage() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["observations", filterDate, searchName],
     queryFn: () => getScheduledObservations(filterDate, searchName),
+    refetchOnMount: "always",
   });
 
   const isProfileLoading = !profile?.therapist_id;

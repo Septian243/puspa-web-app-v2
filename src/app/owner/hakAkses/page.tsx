@@ -19,6 +19,7 @@ import {
 interface AdminRole {
   id: string;
   name: string;
+  display_name?: string;
   desc: string;
   checkedIds: string[];
 }
@@ -222,7 +223,7 @@ export default function HakAksesPage() {
       const current = localRoles.find((r) => r.id === selectedRoleId) || localRoles[0];
       if (current) {
         setSelectedRoleId(current.id);
-        setEditName(current.name);
+        setEditName(current.display_name || current.name);
         setEditDesc(current.desc || "");
         setEditCheckedIds(current.checkedIds || []);
       }
@@ -236,7 +237,7 @@ export default function HakAksesPage() {
         saveStoredAdminRoles(res.data);
         const current = res.data.find((r) => r.id === selectedRoleId) || res.data[0];
         setSelectedRoleId(current.id);
-        setEditName(current.name);
+        setEditName(current.display_name || current.name);
         setEditDesc(current.desc || "");
         setEditCheckedIds(current.checkedIds || []);
         return;
@@ -257,7 +258,7 @@ export default function HakAksesPage() {
     const role = roles.find((r) => r.id === roleId);
     if (!role) return;
     setSelectedRoleId(roleId);
-    setEditName(role.name);
+    setEditName(role.display_name || role.name);
     setEditDesc(role.desc);
     setEditCheckedIds(role.checkedIds);
     setIsDirty(false);
@@ -319,14 +320,14 @@ export default function HakAksesPage() {
     try {
       if (!selectedRoleId.startsWith("role_") && !isNaN(Number(selectedRoleId))) {
         await updateAdminRole(selectedRoleId, {
-          name: editName,
+          display_name: editName,
           desc: editDesc,
           checkedIds: editCheckedIds,
         });
       }
       const updatedRoles = roles.map((r) =>
         r.id === selectedRoleId
-          ? { ...r, name: editName, desc: editDesc, checkedIds: editCheckedIds }
+          ? { ...r, display_name: editName, desc: editDesc, checkedIds: editCheckedIds }
           : r
       );
       setRoles(updatedRoles);
@@ -367,14 +368,15 @@ export default function HakAksesPage() {
     setIsSaving(true);
     try {
       const res = await createAdminRole({
-        name: newName.trim(),
+        display_name: newName.trim(),
         desc: newDesc.trim(),
         checkedIds: [...WAJIB_IDS],
       });
 
       const newRole: AdminRole = res.data ?? {
         id: `role_${Date.now()}`,
-        name: newName.trim(),
+        name: newName.trim().toLowerCase().replace(/\s+/g, "-"),
+        display_name: newName.trim(),
         desc: newDesc.trim(),
         checkedIds: [...WAJIB_IDS],
       };
@@ -387,7 +389,7 @@ export default function HakAksesPage() {
       setNewDesc("");
       setNameError(false);
       selectRole(newRole.id);
-      showToast(`Jenis admin "${newRole.name}" berhasil dibuat.`);
+      showToast(`Jenis admin "${newRole.display_name || newRole.name}" berhasil dibuat.`);
     } catch {
       showToast("Gagal membuat jenis admin baru.");
     } finally {
@@ -489,7 +491,7 @@ export default function HakAksesPage() {
                       }`}
                   >
                     <p className={`text-sm font-bold ${isActive ? "text-[#1E5C58]" : "text-gray-700"}`}>
-                      {role.name}
+                      {role.display_name || role.name}
                     </p>
                     <p className="text-xs text-gray-400 mt-0.5">
                       {countChecked(role.checkedIds)} dari {ALL_LEAF_IDS.length} menu
@@ -782,7 +784,7 @@ export default function HakAksesPage() {
               <div className="bg-[#1E5C58] px-6 py-5 flex items-start justify-between shrink-0">
                 <div>
                   <h3 className="text-lg font-extrabold tracking-tight text-white">
-                    Staf Terlibat: {selectedRole.name}
+                    Staf Terlibat: {selectedRole.display_name || selectedRole.name}
                   </h3>
                   <p className="text-sm text-white/70 mt-0.5">
                     Daftar akun admin yang memegang peran ini
@@ -867,7 +869,7 @@ export default function HakAksesPage() {
               <div className="px-6 py-6">
                 <p className="text-sm leading-relaxed text-gray-600">
                   Jenis admin{" "}
-                  <span className="font-bold text-gray-900">{selectedRole.name}</span>{" "}
+                  <span className="font-bold text-gray-900">{selectedRole.display_name || selectedRole.name}</span>{" "}
                   akan dihapus beserta pengaturan hak aksesnya.
                 </p>
               </div>

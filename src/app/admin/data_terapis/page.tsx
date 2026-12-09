@@ -24,6 +24,7 @@ import FormTambahTerapis from "@/components/form/FormTambahTerapis";
 import FormUbahTerapis from "@/components/form/FormUbahTerapis";
 import FormHapusTerapis from "@/components/form/FormHapusTerapis";
 import { handleApiError, showSuccessToast } from "@/lib/api-error";
+import { extractBackendErrors } from "@/lib/formUtils";
 
 import {
   getTerapis,
@@ -212,12 +213,19 @@ export default function DataTerapisPage() {
         setShowTambah(false);
         fetchTerapis();
         showSuccessToast("Terapis berhasil ditambahkan!");
-      } else {
-        handleApiError(null, "Gagal menambah terapis");
+        return { success: true };
       }
+      return {
+        success: false,
+        message: res.data?.message || "Gagal menambah terapis",
+      };
     } catch (err: any) {
       console.error(" Gagal menambah terapis:", err.response?.data || err);
-      handleApiError(err, "Gagal menambah terapis");
+      return extractBackendErrors(err, "Gagal menambah terapis", {
+        therapist_name: "nama",
+        therapist_section: "bidang",
+        therapist_phone: "telepon",
+      });
     }
   };
 

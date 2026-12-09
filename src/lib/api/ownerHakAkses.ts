@@ -6,6 +6,7 @@ import { getAllAdmins, getAdminComputedStatus } from "@/lib/api/ownerAdmin";
 export interface AdminRoleItem {
   id: string;
   name: string;
+  display_name?: string;
   desc: string;
   checkedIds: string[];
   users_count?: number;
@@ -94,7 +95,7 @@ export async function getAdminRoles() {
  * Membuat jenis admin baru
  */
 export async function createAdminRole(payload: {
-  name: string;
+  display_name: string;
   desc?: string;
   checkedIds?: string[];
 }) {
@@ -121,7 +122,7 @@ export async function createAdminRole(payload: {
 export async function updateAdminRole(
   roleId: string,
   payload: {
-    name?: string;
+    display_name?: string;
     desc?: string;
     checkedIds?: string[];
   }

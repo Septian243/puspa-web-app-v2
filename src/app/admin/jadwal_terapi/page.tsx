@@ -20,6 +20,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { getSchedules, deleteSchedule, getTherapists, createSchedule, getChildren, updateSchedule } from "@/lib/api/jadwal_terapi";
 import { showSuccessToast, handleApiError } from "@/lib/toast";
+import { createHandleChange } from "@/lib/formUtils";
 
 // =======================
 // Types
@@ -630,8 +631,8 @@ function TambahJadwalModal({ open, onClose, terapiType, onSubmit, allData }: Tam
                             }}
                             placeholder={isRmLocked ? noRekam : "RM-000001"}
                             className={`w-full px-3 py-2.5 border rounded-lg text-sm text-gray-700 transition-colors uppercase ${isRmLocked
-                                ? "bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed font-semibold pr-8"
-                                : getInputCls((hasSubmitted && !noRekam.trim()) || Boolean(duplicateRmOwner))
+                              ? "bg-gray-100 text-gray-600 border-gray-200 cursor-not-allowed font-semibold pr-8"
+                              : getInputCls((hasSubmitted && !noRekam.trim()) || Boolean(duplicateRmOwner))
                               }`}
                           />
                           {isRmLocked && (
@@ -676,8 +677,8 @@ function TambahJadwalModal({ open, onClose, terapiType, onSubmit, allData }: Tam
                                     if (warningMessage) setWarningMessage("");
                                   }}
                                   className={`w-4.5 h-4.5 w-[18px] h-[18px] shrink-0 rounded border-2 flex items-center justify-center transition-all cursor-pointer ${checked
-                                      ? "bg-[#1E5C58] border-[#1E5C58]"
-                                      : "border-gray-300 bg-white group-hover:border-[#2B7A75]"
+                                    ? "bg-[#1E5C58] border-[#1E5C58]"
+                                    : "border-gray-300 bg-white group-hover:border-[#2B7A75]"
                                     }`}
                                 >
                                   {checked && (
@@ -923,8 +924,8 @@ function TambahJadwalModal({ open, onClose, terapiType, onSubmit, allData }: Tam
                                           if (warningMessage) setWarningMessage("");
                                         }}
                                         className={`w-full px-2 py-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#81B7A9] text-gray-700 text-center ${hasSubmitted && (!row.pertemuan || row.pertemuan <= 0)
-                                            ? "border-red-500 bg-red-50"
-                                            : "border-gray-200"
+                                          ? "border-red-500 bg-red-50"
+                                          : "border-gray-200"
                                           }`}
                                       />
                                     </div>
@@ -962,8 +963,8 @@ function TambahJadwalModal({ open, onClose, terapiType, onSubmit, allData }: Tam
                                             if (warningMessage) setWarningMessage("");
                                           }}
                                           className={`flex-1 px-2 py-2 border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#81B7A9] text-gray-700 ${hasSubmitted && (!row.jamMulai || (Boolean(row.jamSelesai) && row.jamMulai >= row.jamSelesai))
-                                              ? "border-red-500 bg-red-50"
-                                              : "border-gray-200"
+                                            ? "border-red-500 bg-red-50"
+                                            : "border-gray-200"
                                             }`}
                                         />
                                         <span className="text-xs text-gray-300 shrink-0">–</span>
@@ -975,8 +976,8 @@ function TambahJadwalModal({ open, onClose, terapiType, onSubmit, allData }: Tam
                                             if (warningMessage) setWarningMessage("");
                                           }}
                                           className={`flex-1 px-2 py-2 border rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#81B7A9] text-gray-700 ${hasSubmitted && (!row.jamSelesai || (Boolean(row.jamMulai) && row.jamMulai >= row.jamSelesai))
-                                              ? "border-red-500 bg-red-50"
-                                              : "border-gray-200"
+                                            ? "border-red-500 bg-red-50"
+                                            : "border-gray-200"
                                             }`}
                                         />
                                       </div>
@@ -1150,8 +1151,8 @@ function DetailModal({
                   <p className="mb-2 text-xs font-bold text-gray-400">Status</p>
                   <div>
                     <span className={`px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest ${item.status === 'Aktif' ? 'bg-[#EAF4F2] text-[#2B7A75]' :
-                        item.status === 'Non Aktif' ? 'bg-orange-100 text-orange-600' :
-                          'bg-blue-100 text-blue-600'
+                      item.status === 'Non Aktif' ? 'bg-orange-100 text-orange-600' :
+                        'bg-blue-100 text-blue-600'
                       }`}>
                       {item.status}
                     </span>
@@ -1341,9 +1342,7 @@ function EditModal({
     .flat()
     .reduce((s, r) => s + (r.pertemuan || 0), 0);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setForm((prev) => prev ? { ...prev, [e.target.name]: e.target.value } : prev);
-  };
+  const handleChange = createHandleChange(setForm);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1509,8 +1508,8 @@ function EditModal({
                             >
                               <div
                                 className={`w-[18px] h-[18px] shrink-0 rounded border-2 flex items-center justify-center transition-all cursor-not-allowed ${checked
-                                    ? "bg-[#1E5C58] border-[#1E5C58]"
-                                    : "border-gray-300 bg-gray-100"
+                                  ? "bg-[#1E5C58] border-[#1E5C58]"
+                                  : "border-gray-300 bg-gray-100"
                                   }`}
                               >
                                 {checked && <CheckCircle2 className="w-3 h-3 text-white" strokeWidth={3} />}
@@ -1781,7 +1780,7 @@ export default function JadwalTerapiPage() {
   const ITEMS_PER_PAGE = 10;
 
   const [data, setData] = useState<JadwalTerapi[]>(DUMMY_DATA);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [apiMeta, setApiMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -1957,8 +1956,8 @@ export default function JadwalTerapiPage() {
                       }
                     }}
                     className={`cursor-pointer px-4 py-2.5 text-sm font-semibold rounded-xl text-center transition-all duration-300 ${isActive
-                        ? "bg-[#1E5C58] text-white shadow-sm"
-                        : "text-[#1E5C58]/80 hover:bg-white/60 hover:text-[#1E5C58]"
+                      ? "bg-[#1E5C58] text-white shadow-sm"
+                      : "text-[#1E5C58]/80 hover:bg-white/60 hover:text-[#1E5C58]"
                       }`}
                   >
                     {tab}
@@ -2061,62 +2060,12 @@ export default function JadwalTerapiPage() {
                 className="bg-white rounded-3xl shadow-[0_10px_40px_-15px_rgba(0,0,0,0.05)] border border-teal-50 overflow-hidden"
               >
                 {loading ? (
-                  <>
-                    <div className="hidden overflow-x-auto md:block">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-                            <th className="px-6 py-4 text-xs font-bold tracking-wider text-gray-400 uppercase">
-                              Informasi Pasien
-                            </th>
-                            <th className="px-6 py-4 text-xs font-bold tracking-wider text-gray-400 uppercase">
-                              Jadwal Terapi
-                            </th>
-                            <th className="px-6 py-4 text-xs font-bold tracking-wider text-gray-400 uppercase">
-                              Terapis
-                            </th>
-                            <th className="px-6 py-4 text-xs font-bold tracking-wider text-gray-400 uppercase">
-                              Status Pasien
-                            </th>
-                            <th className="px-6 py-4 text-xs font-bold tracking-wider text-center text-gray-400 uppercase">
-                              Aksi
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {[1, 2, 3, 4, 5].map((i) => (
-                            <tr key={i} className="border-b border-gray-50 animate-pulse">
-                              <td className="px-6 py-4">
-                                <div className="w-32 h-4 mb-2 bg-gray-200 rounded"></div>
-                                <div className="w-20 h-3 bg-gray-100 rounded"></div>
-                              </td>
-                              <td className="px-6 py-4">
-                                <div className="h-4 mb-2 bg-gray-200 rounded w-28"></div>
-                                <div className="w-24 h-3 bg-gray-100 rounded"></div>
-                              </td>
-                              <td className="px-6 py-4">
-                                <div className="w-24 h-4 bg-gray-200 rounded"></div>
-                              </td>
-                              <td className="px-6 py-4">
-                                <div className="w-16 h-6 bg-gray-100 rounded-full"></div>
-                              </td>
-                              <td className="px-6 py-4 text-center">
-                                <div className="w-16 h-5 mx-auto bg-gray-100 rounded"></div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div className="p-4 space-y-3 md:hidden">
-                      {[1, 2, 3].map((i) => (
-                        <div key={i} className="p-4 space-y-3 border border-gray-100 bg-gray-50/70 rounded-2xl animate-pulse">
-                          <div className="w-32 h-4 bg-gray-200 rounded"></div>
-                          <div className="h-16 bg-gray-100 rounded-xl"></div>
-                        </div>
-                      ))}
-                    </div>
-                  </>
+                  <div className="flex flex-col items-center justify-center p-16">
+                    <div className="w-10 h-10 border-4 border-teal-100 border-t-[#2B7A75] rounded-full animate-spin mb-4" />
+                    <p className="text-sm font-medium text-gray-400 animate-pulse">
+                      Memuat jadwal terapi...
+                    </p>
+                  </div>
                 ) : paginatedData.length === 0 ? (
                   <div className="flex flex-col items-center justify-center p-20 text-center">
                     <div className="flex items-center justify-center w-20 h-20 mb-4 rounded-full bg-teal-50">
@@ -2324,8 +2273,8 @@ export default function JadwalTerapiPage() {
                                 key={i}
                                 onClick={() => setCurrentPage(i + 1)}
                                 className={`cursor-pointer w-7 h-7 flex items-center justify-center rounded-lg text-xs font-bold transition-colors ${currentPage === i + 1
-                                    ? "bg-[#2B7A75] text-white"
-                                    : "text-gray-500 hover:bg-gray-100"
+                                  ? "bg-[#2B7A75] text-white"
+                                  : "text-gray-500 hover:bg-gray-100"
                                   }`}
                               >
                                 {i + 1}

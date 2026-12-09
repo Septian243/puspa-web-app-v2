@@ -19,8 +19,10 @@ import {
   ChevronDown,
   UserCog,
   Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { Sekolah } from "@/lib/api/data_sekolah";
+import { createHandleChange, isValidLaravelEmail, isValidUsername, FormActionResult } from "@/lib/formUtils";
 
 export type FormSekolahState = {
   nama: string;
@@ -36,7 +38,7 @@ interface FormSekolahProps {
   open: boolean;
   mode: "tambah" | "ubah";
   onClose: () => void;
-  onSubmit: (data: FormSekolahState) => void;
+  onSubmit: (data: FormSekolahState) => Promise<FormActionResult | void> | void;
   initialData?: Sekolah | null;
   submitting?: boolean;
 }
@@ -76,7 +78,17 @@ export default function FormSekolah({
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
+  const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  const handleChange = createHandleChange(setForm, {
+    numericFields: ["telepon"],
+    afterChange: (name) => {
+      if (errors[name as keyof FormErrors]) {
+        setErrors((prev) => ({ ...prev, [name]: undefined }));
+      }
+    },
+  });
 
   // Sinkronkan data saat modal dibuka
   useEffect(() => {
@@ -114,6 +126,7 @@ export default function FormSekolah({
         });
       }
       setErrors({});
+      setServerError(null);
       setShowPassword(false);
     }
   }, [open, isEdit, initialData]);
@@ -140,11 +153,13 @@ export default function FormSekolah({
       newErrors.username = "Nama pengguna wajib diisi";
     } else if (/\s/.test(form.username)) {
       newErrors.username = "Nama pengguna tidak boleh mengandung spasi";
+    } else if (!isValidUsername(form.username)) {
+      newErrors.username = "Nama pengguna minimal 3 karakter (hanya huruf, angka, dan _)";
     }
 
     if (!form.email.trim()) {
       newErrors.email = "Email wajib diisi";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    } else if (!isValidLaravelEmail(form.email)) {
       newErrors.email = "Format email tidak valid";
     }
 
@@ -152,8 +167,8 @@ export default function FormSekolah({
       newErrors.telepon = "Nomor telepon wajib diisi";
     } else if (!/^[0-9]+$/.test(form.telepon)) {
       newErrors.telepon = "Nomor telepon hanya boleh angka";
-    } else if (form.telepon.length < 8) {
-      newErrors.telepon = "Nomor telepon minimal 8 digit";
+    } else if (form.telepon.length < 6) {
+      newErrors.telepon = "Nomor telepon minimal 6 digit";
     }
 
     // Validasi password hanya wajib pada mode tambah
@@ -175,18 +190,22 @@ export default function FormSekolah({
   // ================= SUBMIT =================
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (submitting) return;
+    setServerError(null);
 
     const validationErrors = validate();
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) return;
 
-    try {
-      setLocalSubmitting(true);
-      await Promise.resolve(onSubmit(form));
-    } catch {
-      setLocalSubmitting(false);
+    const res = await onSubmit(form);
+    if (res && res.success === false) {
+      if (res.errors && Object.keys(res.errors).length > 0) {
+        setErrors(res.errors as FormErrors);
+      }
+      if (res.message) {
+        setServerError(res.message);
+      }
     }
   };
 
@@ -259,10 +278,22 @@ export default function FormSekolah({
           {/* Form Content */}
           <form
             onSubmit={handleSubmit}
+            autoComplete="off"
             className="flex-1 p-6 space-y-4 overflow-y-auto"
           >
-            <fieldset disabled={isSubmitting} className="space-y-4">
-            {/* 1. Nama Sekolah */}
+            {/* Banner Error dari Server / Validasi */}
+            {serverError && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-3 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-2.5 text-red-700 text-xs font-semibold leading-relaxed"
+              >
+                <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                <span>{serverError}</span>
+              </motion.div>
+            )}
+
+            {/* Nama Sekolah */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
                 Nama Sekolah
@@ -276,11 +307,10 @@ export default function FormSekolah({
                 </div>
                 <input
                   type="text"
+                  name="nama"
                   placeholder="SD 1 Jamsaren"
                   value={form.nama}
-                  onChange={(e) =>
-                    setForm({ ...form, nama: e.target.value })
-                  }
+                  onChange={handleChange}
                   className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.nama
                       ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
                       : `border-gray-200 focus:bg-white focus:ring-4 ${focusBorderColor}`
@@ -294,7 +324,7 @@ export default function FormSekolah({
               )}
             </div>
 
-            {/* 2. Jenjang */}
+            {/* Jenjang */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
                 Jenjang
@@ -309,9 +339,7 @@ export default function FormSekolah({
                 <select
                   name="jenjang"
                   value={form.jenjang}
-                  onChange={(e) =>
-                    setForm({ ...form, jenjang: e.target.value })
-                  }
+                  onChange={handleChange}
                   className={`appearance-none cursor-pointer w-full pl-11 pr-10 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm font-medium ${form.jenjang ? "text-gray-700" : "text-gray-400"
                     } ${errors.jenjang
                       ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
@@ -338,7 +366,7 @@ export default function FormSekolah({
               )}
             </div>
 
-            {/* 3. Alamat */}
+            {/* Alamat */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
                 Alamat
@@ -352,11 +380,10 @@ export default function FormSekolah({
                 </div>
                 <input
                   type="text"
+                  name="alamat"
                   placeholder="Isikan alamat"
                   value={form.alamat}
-                  onChange={(e) =>
-                    setForm({ ...form, alamat: e.target.value })
-                  }
+                  onChange={handleChange}
                   className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.alamat
                       ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
                       : `border-gray-200 focus:bg-white focus:ring-4 ${focusBorderColor}`
@@ -370,39 +397,7 @@ export default function FormSekolah({
               )}
             </div>
 
-            {/* 4. Nama Pengguna */}
-            <div className="space-y-1.5">
-              <label className="ml-1 text-sm font-semibold text-gray-700">
-                Nama Pengguna
-              </label>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                  <User
-                    className={`h-5 w-5 transition-colors ${errors.username ? "text-red-400" : `text-gray-400 ${iconFocusColor}`
-                      }`}
-                  />
-                </div>
-                <input
-                  type="text"
-                  placeholder="jamsaren01"
-                  value={form.username}
-                  onChange={(e) =>
-                    setForm({ ...form, username: e.target.value })
-                  }
-                  className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.username
-                      ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
-                      : `border-gray-200 focus:bg-white focus:ring-4 ${focusBorderColor}`
-                    }`}
-                />
-              </div>
-              {errors.username && (
-                <p className="mt-1 text-xs font-medium text-red-500">
-                  {errors.username}
-                </p>
-              )}
-            </div>
-
-            {/* 5. Email */}
+            {/* Email */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
                 Email
@@ -416,11 +411,10 @@ export default function FormSekolah({
                 </div>
                 <input
                   type="email"
+                  name="email"
                   placeholder="jamsaren@gmail.com"
                   value={form.email}
-                  onChange={(e) =>
-                    setForm({ ...form, email: e.target.value })
-                  }
+                  onChange={handleChange}
                   className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.email
                       ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
                       : `border-gray-200 focus:bg-white focus:ring-4 ${focusBorderColor}`
@@ -434,7 +428,7 @@ export default function FormSekolah({
               )}
             </div>
 
-            {/* 6. Telepon */}
+            {/* Telepon */}
             <div className="space-y-1.5">
               <label className="ml-1 text-sm font-semibold text-gray-700">
                 Telepon
@@ -448,12 +442,15 @@ export default function FormSekolah({
                 </div>
                 <input
                   type="tel"
-                  placeholder="628956567878980"
+                  name="telepon"
+                  placeholder="081234567890"
                   value={form.telepon}
-                  onChange={(e) =>
-                    setForm({ ...form, telepon: e.target.value })
-                  }
-                  className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.telepon
+                  inputMode="numeric"
+                  minLength={6}
+                  maxLength={14}
+                  onChange={handleChange}
+                  className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${
+                    errors.telepon
                       ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
                       : `border-gray-200 focus:bg-white focus:ring-4 ${focusBorderColor}`
                     }`}
@@ -466,7 +463,40 @@ export default function FormSekolah({
               )}
             </div>
 
-            {/* 7. Password (Hanya muncul saat mode Tambah) */}
+            {/* Nama Pengguna */}
+            <div className="space-y-1.5">
+              <label className="ml-1 text-sm font-semibold text-gray-700">
+                Nama Pengguna
+              </label>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <User
+                    className={`h-5 w-5 transition-colors ${errors.username ? "text-red-400" : `text-gray-400 ${iconFocusColor}`
+                      }`}
+                  />
+                </div>
+                <input
+                  type="text"
+                  name="username"
+                  placeholder="jamsaren01"
+                  value={form.username}
+                  onChange={handleChange}
+                  maxLength={50}
+                  autoComplete="off"
+                  className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.username
+                      ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
+                      : `border-gray-200 focus:bg-white focus:ring-4 ${focusBorderColor}`
+                    }`}
+                />
+              </div>
+              {errors.username && (
+                <p className="mt-1 text-xs font-medium text-red-500">
+                  {errors.username}
+                </p>
+              )}
+            </div>
+
+            {/* Password (Hanya muncul saat mode Tambah) */}
             {!isEdit && (
               <div className="space-y-1.5">
                 <label className="ml-1 text-sm font-semibold text-gray-700">
@@ -483,11 +513,11 @@ export default function FormSekolah({
                   </div>
                   <input
                     type={showPassword ? "text" : "password"}
+                    name="password"
                     placeholder="••••••••••••"
                     value={form.password}
-                    onChange={(e) =>
-                      setForm({ ...form, password: e.target.value })
-                    }
+                    onChange={handleChange}
+                    autoComplete="new-password"
                     className={`w-full pl-11 pr-11 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.password
                         ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10"
                         : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"
@@ -512,8 +542,6 @@ export default function FormSekolah({
                 )}
               </div>
             )}
-
-            </fieldset>
 
             {/* Tombol Aksi */}
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-100">

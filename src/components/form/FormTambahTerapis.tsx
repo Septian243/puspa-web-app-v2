@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { createHandleChange, isValidLaravelEmail, isValidUsername, FormActionResult } from "@/lib/formUtils";
 import {
   User,
   Mail,
@@ -14,6 +15,8 @@ import {
   LockKeyhole,
   Eye,
   EyeOff,
+  AlertCircle,
+  Loader2,
 } from "lucide-react";
 
 const bidangOptions = [
@@ -41,7 +44,7 @@ export default function FormTambahTerapis({
 }: {
   open: boolean;
   onClose: () => void;
-  onSave: (data: FormState) => void;
+  onSave: (data: FormState) => Promise<FormActionResult | void> | void;
 }) {
   const [formData, setFormData] = useState<FormState>({
     nama: "",
@@ -53,16 +56,20 @@ export default function FormTambahTerapis({
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   if (!open) return null;
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
+  const handleChange = createHandleChange(setFormData, {
+    numericFields: ["telepon"],
+    afterChange: (name) => {
+      if (errors[name as keyof FormState]) {
+        setErrors((prev) => ({ ...prev, [name]: undefined }));
+      }
+    },
+  });
 
   // ================= VALIDASI =================
   const validate = (): FormErrors => {
@@ -80,11 +87,13 @@ export default function FormTambahTerapis({
       newErrors.username = "Nama pengguna wajib diisi";
     } else if (/\s/.test(formData.username)) {
       newErrors.username = "Nama pengguna tidak boleh mengandung spasi";
+    } else if (!isValidUsername(formData.username)) {
+      newErrors.username = "Nama pengguna minimal 3 karakter (hanya huruf, angka, dan _)";
     }
 
     if (!formData.email.trim()) {
       newErrors.email = "Email wajib diisi";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    } else if (!isValidLaravelEmail(formData.email)) {
       newErrors.email = "Format email tidak valid";
     }
 
@@ -92,8 +101,8 @@ export default function FormTambahTerapis({
       newErrors.telepon = "Nomor telepon wajib diisi";
     } else if (!/^[0-9]+$/.test(formData.telepon)) {
       newErrors.telepon = "Nomor telepon hanya boleh angka";
-    } else if (formData.telepon.length < 8) {
-      newErrors.telepon = "Nomor telepon minimal 8 digit";
+    } else if (formData.telepon.length < 6) {
+      newErrors.telepon = "Nomor telepon minimal 6 digit";
     }
 
     if (!formData.password.trim()) {
@@ -110,26 +119,49 @@ export default function FormTambahTerapis({
   };
 
   // ================= SUBMIT =================
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setServerError(null);
 
     const validationErrors = validate();
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) return;
 
-    onSave(formData);
+    setIsSubmitting(true);
+    try {
+      const res = await onSave(formData);
+      if (res && res.success === false) {
+        if (res.errors && Object.keys(res.errors).length > 0) {
+          setErrors(res.errors as FormErrors);
+        }
+        if (res.message) {
+          setServerError(res.message);
+        }
+        return;
+      }
 
-    setFormData({
-      nama: "",
-      bidang: "",
-      username: "",
-      email: "",
-      telepon: "",
-      password: "",
-    });
+      setFormData({
+        nama: "",
+        bidang: "",
+        username: "",
+        email: "",
+        telepon: "",
+        password: "",
+      });
+      setErrors({});
+      setServerError(null);
+      setShowPassword(false);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleClose = () => {
+    if (isSubmitting) return;
     setErrors({});
-    setShowPassword(false);
+    setServerError(null);
+    onClose();
   };
 
   return (
@@ -158,8 +190,9 @@ export default function FormTambahTerapis({
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl transform translate-x-1/2 -translate-y-1/2 pointer-events-none z-0" />
 
             <button
-              onClick={onClose}
-              className="cursor-pointer absolute right-4 top-4 text-white/70 hover:text-white bg-black/10 hover:bg-black/20 rounded-full p-1.5 transition-colors z-20"
+              onClick={handleClose}
+              disabled={isSubmitting}
+              className="cursor-pointer absolute right-4 top-4 text-white/70 hover:text-white bg-black/10 hover:bg-black/20 rounded-full p-1.5 transition-colors z-20 disabled:opacity-50"
             >
               <X className="w-5 h-5" />
             </button>
@@ -179,7 +212,19 @@ export default function FormTambahTerapis({
 
           {/* Body */}
           <div className="p-6 overflow-y-auto scrollable-body">
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
+              {/* Banner Error dari Server / Validasi */}
+              {serverError && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-3 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-2.5 text-red-700 text-xs font-semibold leading-relaxed"
+                >
+                  <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                  <span>{serverError}</span>
+                </motion.div>
+              )}
+              
               {/* Nama Lengkap */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-gray-700 ml-1">
@@ -241,33 +286,6 @@ export default function FormTambahTerapis({
                 )}
               </div>
 
-              {/* Username */}
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-gray-700 ml-1">
-                  Nama Pengguna
-                </label>
-                <div className="relative group">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                    <UserCog
-                      className={`h-5 w-5 transition-colors ${errors.username ? "text-red-400" : "text-gray-400 group-focus-within:text-[#2B7A75]"}`}
-                    />
-                  </div>
-                  <input
-                    type="text"
-                    name="username"
-                    placeholder="fisioBudi"
-                    value={formData.username}
-                    onChange={handleChange}
-                    className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.username ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
-                  />
-                </div>
-                {errors.username && (
-                  <p className="text-xs text-red-500 mt-1 font-medium">
-                    {errors.username}
-                  </p>
-                )}
-              </div>
-
               {/* Email */}
               <div className="space-y-1.5">
                 <label className="text-sm font-semibold text-gray-700 ml-1">
@@ -307,17 +325,49 @@ export default function FormTambahTerapis({
                     />
                   </div>
                   <input
-                    type="text"
+                    type="tel"
                     name="telepon"
-                    placeholder="628956567878980"
+                    placeholder="081234567890"
                     value={formData.telepon}
                     onChange={handleChange}
+                    inputMode="numeric"
+                    minLength={6}
+                    maxLength={14}
                     className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.telepon ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
                   />
                 </div>
                 {errors.telepon && (
                   <p className="text-xs text-red-500 mt-1 font-medium">
                     {errors.telepon}
+                  </p>
+                )}
+              </div>
+
+              {/* Username */}
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-gray-700 ml-1">
+                  Nama Pengguna
+                </label>
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <UserCog
+                      className={`h-5 w-5 transition-colors ${errors.username ? "text-red-400" : "text-gray-400 group-focus-within:text-[#2B7A75]"}`}
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    name="username"
+                    placeholder="fisioBudi"
+                    value={formData.username}
+                    onChange={handleChange}
+                    maxLength={50}
+                    autoComplete="off"
+                    className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.username ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
+                  />
+                </div>
+                {errors.username && (
+                  <p className="text-xs text-red-500 mt-1 font-medium">
+                    {errors.username}
                   </p>
                 )}
               </div>
@@ -339,6 +389,7 @@ export default function FormTambahTerapis({
                     placeholder="••••••••••••"
                     value={formData.password}
                     onChange={handleChange}
+                    autoComplete="new-password"
                     className={`w-full pl-11 pr-12 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.password ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
                   />
                   <button
@@ -364,17 +415,28 @@ export default function FormTambahTerapis({
               <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 mt-2">
                 <button
                   type="button"
-                  onClick={onClose}
-                  className="cursor-pointer px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 font-semibold hover:bg-gray-50 transition-colors"
+                  onClick={handleClose}
+                  disabled={isSubmitting}
+                  className="cursor-pointer px-4 py-2.5 rounded-xl border border-gray-200 text-gray-600 font-semibold hover:bg-gray-50 transition-colors disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="cursor-pointer px-5 py-2.5 rounded-xl bg-[#2B7A75] text-white font-bold hover:bg-[#1E5C58] shadow-md shadow-teal-500/20 active:scale-95 transition-all flex items-center gap-2"
+                  disabled={isSubmitting}
+                  className="cursor-pointer px-5 py-2.5 rounded-xl bg-[#2B7A75] text-white font-bold hover:bg-[#1E5C58] shadow-md shadow-teal-500/20 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
-                  Simpan Terapis
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Menyimpan...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" />
+                      Simpan Terapis
+                    </>
+                  )}
                 </button>
               </div>
             </form>

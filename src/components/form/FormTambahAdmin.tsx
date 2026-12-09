@@ -16,6 +16,7 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
+import { createHandleChange, isValidLaravelEmail, isValidUsername } from "@/lib/formUtils";
 
 interface FormTambahAdminProps {
   open: boolean;
@@ -57,6 +58,15 @@ export default function FormTambahAdmin({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  const handleChange = createHandleChange(setForm, {
+    numericFields: ["admin_phone"],
+    afterChange: (name) => {
+      if (errors[name as keyof FormState]) {
+        setErrors((prev) => ({ ...prev, [name]: undefined }));
+      }
+    },
+  });
+
   if (!open) return null;
 
   // ================= VALIDASI =================
@@ -71,7 +81,7 @@ export default function FormTambahAdmin({
 
     if (!form.email.trim()) {
       newErrors.email = "Email wajib diisi";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    } else if (!isValidLaravelEmail(form.email)) {
       newErrors.email = "Format email tidak valid";
     }
 
@@ -79,18 +89,16 @@ export default function FormTambahAdmin({
       newErrors.admin_phone = "Nomor telepon wajib diisi";
     } else if (!/^[0-9]+$/.test(form.admin_phone)) {
       newErrors.admin_phone = "Nomor telepon hanya boleh angka";
-    } else if (form.admin_phone.length < 8) {
-      newErrors.admin_phone = "Nomor telepon minimal 8 digit";
+    } else if (form.admin_phone.length < 6) {
+      newErrors.admin_phone = "Nomor telepon minimal 6 digit";
     }
 
     if (!form.username.trim()) {
       newErrors.username = "Nama pengguna wajib diisi";
     } else if (/\s/.test(form.username)) {
       newErrors.username = "Nama pengguna tidak boleh mengandung spasi";
-    } else if (!/^[a-zA-Z0-9]+$/.test(form.username)) {
-      newErrors.username = "Nama pengguna hanya boleh huruf dan angka (tanpa simbol seperti @)";
-    } else if (form.username.length < 3) {
-      newErrors.username = "Nama pengguna minimal 3 karakter";
+    } else if (!isValidUsername(form.username)) {
+      newErrors.username = "Nama pengguna minimal 3 karakter (hanya huruf, angka, dan _)";
     }
 
     if (!form.password.trim()) {
@@ -163,16 +171,16 @@ export default function FormTambahAdmin({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden relative max-h-[90vh] overflow-y-auto"
+          className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden relative max-h-[90vh] flex flex-col"
         >
           {/* Custom Scrollbar for inner content */}
           <style
             dangerouslySetInnerHTML={{
               __html: `
-            .overflow-y-auto::-webkit-scrollbar { width: 5px; }
-            .overflow-y-auto::-webkit-scrollbar-track { background: transparent; }
-            .overflow-y-auto::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-            .overflow-y-auto::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+            .scrollable-body::-webkit-scrollbar { width: 5px; }
+            .scrollable-body::-webkit-scrollbar-track { background: transparent; }
+            .scrollable-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+            .scrollable-body::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
           `,
             }}
           />
@@ -190,7 +198,7 @@ export default function FormTambahAdmin({
             </button>
 
             <div className="flex items-center gap-4 relative z-10">
-              <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md border border-white/30 text-white">
+              <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md border border-white/30 text-white shrink-0">
                 <ShieldPlus className="w-6 h-6" />
               </div>
               <div>
@@ -202,7 +210,9 @@ export default function FormTambahAdmin({
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {/* Body */}
+          <div className="p-6 overflow-y-auto scrollable-body">
+            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
             {/* Banner Error dari Server / Validasi */}
             {serverError && (
               <motion.div
@@ -228,12 +238,10 @@ export default function FormTambahAdmin({
                 </div>
                 <input
                   type="text"
+                  name="admin_name"
                   placeholder="Budi Santoso"
                   value={form.admin_name}
-                  onChange={(e) => {
-                    setForm({ ...form, admin_name: e.target.value });
-                    if (errors.admin_name) setErrors({ ...errors, admin_name: undefined });
-                  }}
+                  onChange={handleChange}
                   className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.admin_name ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
                 />
               </div>
@@ -257,12 +265,10 @@ export default function FormTambahAdmin({
                 </div>
                 <input
                   type="email"
+                  name="email"
                   placeholder="budi@email.com"
                   value={form.email}
-                  onChange={(e) => {
-                    setForm({ ...form, email: e.target.value });
-                    if (errors.email) setErrors({ ...errors, email: undefined });
-                  }}
+                  onChange={handleChange}
                   className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.email ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
                 />
               </div>
@@ -285,13 +291,14 @@ export default function FormTambahAdmin({
                   />
                 </div>
                 <input
-                  type="text"
-                  placeholder="08123456789"
+                  type="tel"
+                  name="admin_phone"
+                  placeholder="081234567890"
                   value={form.admin_phone}
-                  onChange={(e) => {
-                    setForm({ ...form, admin_phone: e.target.value });
-                    if (errors.admin_phone) setErrors({ ...errors, admin_phone: undefined });
-                  }}
+                  onChange={handleChange}
+                  inputMode="numeric"
+                  minLength={6}
+                  maxLength={14}
                   className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.admin_phone ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
                 />
               </div>
@@ -315,12 +322,12 @@ export default function FormTambahAdmin({
                 </div>
                 <input
                   type="text"
+                  name="username"
                   placeholder="adminBudi"
                   value={form.username}
-                  onChange={(e) => {
-                    setForm({ ...form, username: e.target.value });
-                    if (errors.username) setErrors({ ...errors, username: undefined });
-                  }}
+                  onChange={handleChange}
+                  maxLength={50}
+                  autoComplete="off"
                   className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.username ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
                 />
               </div>
@@ -330,7 +337,7 @@ export default function FormTambahAdmin({
                 </p>
               ) : (
                 <p className="text-[11px] text-gray-400 mt-1 pl-1">
-                  Hanya huruf dan angka tanpa spasi/simbol (contoh: adminBudi1).
+                  Hanya huruf, angka, dan _ tanpa spasi (contoh: adminBudi1).
                 </p>
               )}
             </div>
@@ -348,12 +355,11 @@ export default function FormTambahAdmin({
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
+                  name="password"
                   placeholder="••••••••••••"
                   value={form.password}
-                  onChange={(e) => {
-                    setForm({ ...form, password: e.target.value });
-                    if (errors.password) setErrors({ ...errors, password: undefined });
-                  }}
+                  onChange={handleChange}
+                  autoComplete="new-password"
                   className={`w-full pl-11 pr-12 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.password ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
                 />
                 <button
@@ -408,6 +414,7 @@ export default function FormTambahAdmin({
               </button>
             </div>
           </form>
+          </div>
         </motion.div>
       </div>
     </AnimatePresence>

@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { registrationChild, RegistrationPayload } from "@/lib/api/registration";
 import { handleApiError, showSuccessToast } from "@/lib/api-error";
 import { useMutation } from "@tanstack/react-query";
+import { createHandleChange, isValidLaravelEmail } from "@/lib/formUtils";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -61,11 +62,18 @@ export default function Page() {
     pilihanLayanan: [] as string[],
   });
 
+  const isDateInFuture = (dateStr: string) => {
+    if (!dateStr) return false;
+    const today = new Date().toLocaleDateString("en-CA");
+    return dateStr > today;
+  };
+
   const isStep1Valid = () => {
     return (
       formData.namaLengkap.trim() !== "" &&
       formData.tempatLahir.trim() !== "" &&
       formData.tanggalLahir.trim() !== "" &&
+      !isDateInFuture(formData.tanggalLahir) &&
       formData.jenisKelamin.trim() !== "" &&
       formData.alamat.trim() !== "" &&
       formData.keluhan.trim() !== ""
@@ -76,8 +84,9 @@ export default function Page() {
     return (
       formData.orangTua.trim() !== "" &&
       formData.statusOrtu.trim() !== "" &&
-      formData.nomorTelepon.trim() !== "" &&
-      formData.email.trim() !== ""
+      formData.nomorTelepon.length >= 6 &&
+      formData.nomorTelepon.length <= 14 &&
+      isValidLaravelEmail(formData.email)
     );
   };
 
@@ -87,6 +96,10 @@ export default function Page() {
 
   useEffect(() => {
     if (formData.tanggalLahir) {
+      if (isDateInFuture(formData.tanggalLahir)) {
+        setFormData((prev) => ({ ...prev, usia: "" }));
+        return;
+      }
       const today = new Date();
       const birthDate = new Date(formData.tanggalLahir);
       let age = today.getFullYear() - birthDate.getFullYear();
@@ -94,7 +107,7 @@ export default function Page() {
       if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
         age--;
       }
-      setFormData((prev) => ({ ...prev, usia: String(age) }));
+      setFormData((prev) => ({ ...prev, usia: String(Math.max(0, age)) }));
     }
   }, [formData.tanggalLahir]);
 
@@ -126,22 +139,18 @@ export default function Page() {
     },
   });
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    const { name, value, type } = e.target as HTMLInputElement;
-    if (type === "checkbox") {
-      const checked = (e.target as HTMLInputElement).checked;
-      setFormData((prev) => {
-        const updated = checked
-          ? [...prev.pilihanLayanan, value]
-          : prev.pilihanLayanan.filter((v) => v !== value);
-        return { ...prev, pilihanLayanan: updated };
-      });
-    } else {
-      setFormData((prev) => ({ ...prev, [name]: value }));
-    }
-  };
+  const handleChange = createHandleChange(setFormData, {
+    numericFields: ["nomorTelepon"],
+    customSanitizers: {
+      pilihanLayanan: (_val, e, prev) => {
+        const checked = (e.target as HTMLInputElement).checked;
+        const targetValue = (e.target as HTMLInputElement).value;
+        return checked
+          ? [...prev.pilihanLayanan, targetValue]
+          : prev.pilihanLayanan.filter((v: string) => v !== targetValue);
+      },
+    },
+  });
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
     if (e.key === "Enter") {
@@ -163,8 +172,8 @@ export default function Page() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Prevent submission if not on final step or if final step is invalid
-    if (currentStep !== 3 || !isStep3Valid()) {
+    // Prevent submission if not on final step or if any step is invalid
+    if (currentStep !== 3 || !isStep3Valid() || !isStep2Valid() || !isStep1Valid()) {
       return;
     }
 
@@ -376,7 +385,9 @@ export default function Page() {
                 type="button"
                 disabled={!isStep1Valid()}
                 onClick={() => isStep1Valid() && setCurrentStep(2)}
-                className="cursor-pointer relative z-10 flex flex-col items-center group focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                className={`relative z-10 flex flex-col items-center group focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
+                  isStep1Valid() ? "cursor-pointer" : "cursor-not-allowed"
+                }`}
               >
                 <div
                   className={`w-9 h-9 rounded-full flex items-center justify-center border-2 font-bold text-xs transition-all duration-300 ${
@@ -403,7 +414,9 @@ export default function Page() {
                 onClick={() =>
                   isStep1Valid() && isStep2Valid() && setCurrentStep(3)
                 }
-                className="cursor-pointer relative z-10 flex flex-col items-center group focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                className={`relative z-10 flex flex-col items-center group focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
+                  isStep1Valid() && isStep2Valid() ? "cursor-pointer" : "cursor-not-allowed"
+                }`}
               >
                 <div
                   className={`w-9 h-9 rounded-full flex items-center justify-center border-2 font-bold text-xs transition-all duration-300 ${
@@ -494,12 +507,18 @@ export default function Page() {
                         <input
                           type="date"
                           name="tanggalLahir"
+                          max={new Date().toLocaleDateString("en-CA")}
                           value={formData.tanggalLahir}
                           onChange={handleChange}
                           required
                           className="w-full px-3 py-2.5 bg-gray-50/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75] focus:bg-white focus:border-transparent outline-none transition-all text-sm text-gray-600"
                         />
                       </div>
+                      {isDateInFuture(formData.tanggalLahir) && (
+                        <p className="text-[11px] text-red-500 font-medium mt-1">
+                          Tanggal lahir tidak boleh melebihi hari ini.
+                        </p>
+                      )}
                     </div>
                     <div className="space-y-1.5 w-16">
                       <label className="text-sm font-semibold text-gray-700">
@@ -694,8 +713,11 @@ export default function Page() {
                         name="nomorTelepon"
                         value={formData.nomorTelepon}
                         onChange={handleChange}
+                        inputMode="numeric"
+                        minLength={6}
+                        maxLength={14}
                         required
-                        placeholder="Contoh: 08123456789"
+                        placeholder="081234567890"
                         className="w-full pl-11 pr-4 py-3 bg-gray-50/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75] focus:bg-white focus:border-transparent outline-none transition-all text-gray-700"
                       />
                     </div>
@@ -717,6 +739,11 @@ export default function Page() {
                         placeholder="alamat@email.com"
                         className="w-full pl-11 pr-4 py-3 bg-gray-50/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75] focus:bg-white focus:border-transparent outline-none transition-all text-gray-700"
                       />
+                      {formData.email.trim().length > 0 && !isValidLaravelEmail(formData.email) && (
+                        <p className="text-xs text-amber-600 font-medium mt-1">
+                          Format email belum valid (contoh: nama@email.com).
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -797,9 +824,9 @@ export default function Page() {
                     currentStep === 1 ? !isStep1Valid() : !isStep2Valid()
                   }
                   onClick={() => setCurrentStep((prev) => prev + 1)}
-                  className={`px-6 py-2.5 font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer text-sm ${
+                  className={`px-6 py-2.5 font-bold rounded-xl transition-all flex items-center gap-2 text-sm ${
                     (currentStep === 1 ? isStep1Valid() : isStep2Valid())
-                      ? "bg-[#2B7A75] text-white hover:bg-[#1E5C58] shadow-md shadow-teal-500/10"
+                      ? "bg-[#2B7A75] text-white hover:bg-[#1E5C58] shadow-md shadow-teal-500/10 cursor-pointer"
                       : "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200"
                   }`}
                 >
@@ -810,9 +837,9 @@ export default function Page() {
                 <button
                   type="submit"
                   disabled={mutation.isPending || !isStep3Valid()}
-                  className={`px-6 py-2.5 font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer text-sm ${
+                  className={`px-6 py-2.5 font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-sm ${
                     isStep3Valid() && !mutation.isPending
-                      ? "bg-[#2B7A75] text-white hover:bg-[#1E5C58] shadow-lg shadow-teal-500/30"
+                      ? "bg-[#2B7A75] text-white hover:bg-[#1E5C58] shadow-lg shadow-teal-500/30 cursor-pointer"
                       : "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200"
                   }`}
                 >

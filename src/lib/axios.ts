@@ -34,7 +34,11 @@ axiosInstance.interceptors.request.use(
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const isAuthLoginRequest = error.config?.url?.includes("/auth/login");
+    const isOnLoginPage =
+      typeof window !== "undefined" && window.location.pathname === "/auth/login";
+
+    if (error.response?.status === 401 && !isAuthLoginRequest && !isOnLoginPage) {
       if (typeof window !== "undefined") {
         console.warn("[Axios] Sesi berakhir (401), membersihkan localStorage...");
         localStorage.clear();

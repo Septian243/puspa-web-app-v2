@@ -21,6 +21,9 @@ export interface LoginErrorResponse {
   identifier?: string[];
   password?: string[];
   general?: string;
+  needsEmailVerification?: boolean;
+  verificationUserId?: string;
+  verificationEmail?: string;
 }
 
 export const login = async (payload: LoginPayload): Promise<LoginResponse> => {
@@ -50,7 +53,30 @@ export const login = async (payload: LoginPayload): Promise<LoginResponse> => {
     return { user_id, username, email, token, tokenType, role, menus, permissions };
   } catch (err: any) {
     if (err.response?.status === 401) {
-      throw { general: "Username atau password salah." };
+      throw {
+        general:
+          err.response?.data?.errors?.message?.[0] ||
+          err.response?.data?.message ||
+          "Username atau password salah.",
+      };
+    }
+
+    if (err.response?.status === 403 && err.response?.data?.errors?.needs_email_verification) {
+      const data = err.response.data;
+      throw {
+        general: data.message || "Akun Anda belum aktif, silahkan verifikasi email anda terlebih dahulu.",
+        needsEmailVerification: true,
+        verificationUserId: data.errors.user_id,
+        verificationEmail: data.errors.email,
+      };
+    }
+
+    if (err.response?.status === 422 && err.response?.data?.errors) {
+      throw err.response.data.errors;
+    }
+
+    if (err.response?.data?.errors) {
+      throw err.response.data.errors;
     }
 
     if (err.errors) {

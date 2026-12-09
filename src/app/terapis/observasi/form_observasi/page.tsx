@@ -396,7 +396,7 @@ export default function FormObservasiPage() {
                   {activeTab !== kategoriList[0] && (
                     <button
                       onClick={handlePrev}
-                      className="cursor-pointer inline-flex items-center gap-1 bg-white text-[#81B7A9] px-4 py-2 rounded-xl border border-teal-100 hover:bg-teal-50/20 transition-all text-xs font-bold"
+                      className="cursor-pointer inline-flex items-center gap-1 bg-white text-[#1E5C58] px-4 py-2 rounded-xl border border-teal-200 hover:bg-teal-50 hover:border-teal-300 shadow-xs transition-all text-xs font-bold"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Sebelumnya</span>
@@ -467,7 +467,9 @@ export default function FormObservasiPage() {
 
                   {/* Checklist Rekomendasi Assessment */}
                   <div className="space-y-2">
-                    <label className="block text-xs font-extrabold tracking-wider text-gray-700 uppercase">Rekomendasi Assessment Lanjutan</label>
+                    <label className="block text-xs font-extrabold tracking-wider text-gray-700 uppercase">
+                      Rekomendasi Assessment Lanjutan <span className="text-red-500">*</span>
+                    </label>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {["(PLB) Paedagog", "Terapi Okupasi", "Terapi Wicara", "Fisioterapi"].map((item) => {
                         const isChecked = rekomendasiAssessment.includes(item);
@@ -497,7 +499,9 @@ export default function FormObservasiPage() {
                 {/* Right side: Textareas */}
                 <div className="space-y-4 lg:col-span-7">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-extrabold tracking-wider text-gray-700 uppercase">Kesimpulan Observasi</label>
+                    <label className="block text-xs font-extrabold tracking-wider text-gray-700 uppercase">
+                      Kesimpulan Observasi <span className="text-red-500">*</span>
+                    </label>
                     <textarea
                       placeholder="Tuliskan kesimpulan evaluasi secara lengkap dan komprehensif..."
                       className="w-full border border-teal-100 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#81B7A9] hover:border-teal-200 transition-colors text-xs font-semibold text-gray-700 leading-relaxed"
@@ -508,7 +512,9 @@ export default function FormObservasiPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-extrabold tracking-wider text-gray-700 uppercase">Rekomendasi / Saran Lanjutan</label>
+                    <label className="block text-xs font-extrabold tracking-wider text-gray-700 uppercase">
+                      Rekomendasi / Saran Lanjutan <span className="text-red-500">*</span>
+                    </label>
                     <textarea
                       placeholder="Tuliskan saran tindakan atau anjuran lanjutan untuk orang tua..."
                       className="w-full border border-teal-100 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[#81B7A9] hover:border-teal-200 transition-colors text-xs font-semibold text-gray-700 leading-relaxed"
@@ -523,20 +529,39 @@ export default function FormObservasiPage() {
               <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
                 <button
                   onClick={() => setStep("observasi")}
-                  className="cursor-pointer inline-flex items-center gap-1 bg-white text-[#81B7A9] px-4 py-2 rounded-xl border border-teal-100 hover:bg-teal-50/20 transition-all text-xs font-bold"
+                  className="cursor-pointer inline-flex items-center gap-1 bg-white text-[#1E5C58] px-4 py-2 rounded-xl border border-teal-200 hover:bg-teal-50 hover:border-teal-300 shadow-xs transition-all text-xs font-bold"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Kembali</span>
                 </button>
                 <button
+                  disabled={
+                    !kesimpulan.trim() ||
+                    !rekomendasiLanjutan.trim() ||
+                    rekomendasiAssessment.length === 0
+                  }
                   onClick={() => {
+                    if (rekomendasiAssessment.length === 0) {
+                      handleApiError(null, "Pilih minimal 1 rekomendasi assessment lanjutan.");
+                      return;
+                    }
                     if (!kesimpulan.trim()) {
                       handleApiError(null, "Kesimpulan wajib diisi.");
                       return;
                     }
+                    if (!rekomendasiLanjutan.trim()) {
+                      handleApiError(null, "Rekomendasi / saran lanjutan wajib diisi.");
+                      return;
+                    }
                     setStep("review");
                   }}
-                  className="cursor-pointer inline-flex items-center gap-1 bg-[#1E5C58] hover:bg-[#2E8B83] text-white px-4 py-2 rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition-all"
+                  className={`inline-flex items-center gap-1 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                    kesimpulan.trim() &&
+                    rekomendasiLanjutan.trim() &&
+                    rekomendasiAssessment.length > 0
+                      ? "cursor-pointer bg-[#1E5C58] hover:bg-[#2E8B83] text-white shadow-md hover:shadow-lg"
+                      : "cursor-not-allowed bg-gray-200 text-gray-400"
+                  }`}
                 >
                   <span>Lanjutkan</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -613,7 +638,7 @@ export default function FormObservasiPage() {
               <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
                 <button
                   onClick={() => setStep("kesimpulan")}
-                  className="cursor-pointer inline-flex items-center gap-1 bg-white text-[#81B7A9] px-4 py-2 rounded-xl border border-teal-100 hover:bg-teal-50/20 transition-all text-xs font-bold"
+                  className="cursor-pointer inline-flex items-center gap-1 bg-white text-[#1E5C58] px-4 py-2 rounded-xl border border-teal-200 hover:bg-teal-50 hover:border-teal-300 shadow-xs transition-all text-xs font-bold"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Kembali</span>

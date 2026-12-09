@@ -421,7 +421,7 @@ export default function ProfilSekolahPage() {
                       type="text"
                       value={formData.school_phone || ""}
                       onChange={(e) => setFormData({ ...formData, school_phone: e.target.value })}
-                      placeholder="Contoh: 08123456789"
+                      placeholder="081234567890"
                       className="border border-gray-200 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-[#2B7A75]/10 focus:border-[#2B7A75] transition-all text-sm font-semibold text-gray-700 bg-white"
                     />
                   </div>

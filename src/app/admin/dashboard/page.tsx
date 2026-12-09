@@ -17,7 +17,8 @@ import {
   TodaySchedule,
 } from "@/lib/api/dashboard_admin";
 import { motion } from "framer-motion";
-import { handleApiError, showSuccessToast } from "@/lib/api-error";
+import { showSuccessToast } from "@/lib/api-error";
+import { extractBackendErrors } from "@/lib/formUtils";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -42,9 +43,10 @@ export default function AdminDashboard() {
       setOpenTambahAdmin(false);
       fetchDashboardData();
       showSuccessToast("Admin berhasil ditambahkan!");
+      return { success: true };
     } catch (error) {
       console.error("❌ Gagal menambah admin dari dashboard:", error);
-      handleApiError(error, "Gagal menambah admin");
+      return extractBackendErrors(error, "Gagal menambah admin");
     }
   };
 
@@ -61,9 +63,14 @@ export default function AdminDashboard() {
       setOpenTambahTerapis(false);
       fetchDashboardData();
       showSuccessToast("Terapis berhasil ditambahkan!");
+      return { success: true };
     } catch (err) {
       console.error("❌ Gagal menambah terapis dari dashboard:", err);
-      handleApiError(err, "Gagal menambah terapis");
+      return extractBackendErrors(err, "Gagal menambah terapis", {
+        therapist_name: "nama",
+        therapist_section: "bidang",
+        therapist_phone: "telepon",
+      });
     }
   };
 
