@@ -276,17 +276,27 @@ export default function DashboardOwnerPage() {
 
         // Parse patient categories
         const defaultPalette = ["#F43F5E", "#6366F1", "#10B981", "#F59E0B"];
-        const defaultSlicePcts = [25, 30, 20, 25];
 
         if (Array.isArray(d.patient_categories) && d.patient_categories.length > 0) {
+          // Filter out "Umum" category — only show Fisio, Okupasi, Wicara, Paedagog
+          const filtered = d.patient_categories.filter((c: any) => {
+            const typeName = String(c.type ?? c.name ?? "").toLowerCase().trim();
+            return typeName !== "umum" && !typeName.includes("umum");
+          });
+          const totalCount = filtered.reduce((sum: number, c: any) => sum + (Number(c.count) || 0), 0);
           setCategories(
-            d.patient_categories.map((c: any, idx: number) => ({
-              name: c.type ?? "-",
-              percentage: Number(c.percentage ?? 0),
-              count: Number(c.count ?? 0),
-              color: defaultPalette[idx % defaultPalette.length],
-              slicePercentage: defaultSlicePcts[idx % defaultSlicePcts.length],
-            }))
+            filtered.map((c: any, idx: number) => {
+              const count = Number(c.count ?? 0);
+              const percentage = totalCount > 0 ? Math.round((count / totalCount) * 1000) / 10 : Number(c.percentage ?? 0);
+              const slicePercentage = totalCount > 0 ? (count / totalCount) * 100 : 25;
+              return {
+                name: c.type ?? "-",
+                percentage,
+                count,
+                color: defaultPalette[idx % defaultPalette.length],
+                slicePercentage,
+              };
+            })
           );
         } else {
           // Standard defaults matching design screenshot
