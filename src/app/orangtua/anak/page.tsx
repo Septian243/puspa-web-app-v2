@@ -78,7 +78,17 @@ export default function ChildList() {
       setOpenEdit(false);
     },
     onError: (err: any) => {
-      toast.error(err.response?.data?.message || "Gagal memperbarui data anak");
+      const data = err?.response?.data ?? err;
+      const errors = data?.errors as Record<string, string[] | string> | undefined;
+      if (errors && typeof errors === "object") {
+        const firstVal = Object.values(errors)[0];
+        const firstError = Array.isArray(firstVal) ? firstVal[0] : firstVal;
+        if (firstError) {
+          toast.error(firstError);
+          return;
+        }
+      }
+      toast.error(data?.message || "Gagal memperbarui data anak");
     },
   });
 

@@ -276,6 +276,7 @@ export default function DashboardOwnerPage() {
 
         // Parse patient categories (exclude "umum" so only clinical therapy categories appear)
         const defaultPalette = ["#F43F5E", "#6366F1", "#10B981", "#F59E0B"];
+        const defaultSlicePcts = [25, 30, 20, 25];
 
         const filteredCategories = Array.isArray(d.patient_categories)
           ? d.patient_categories.filter((c: any) => {

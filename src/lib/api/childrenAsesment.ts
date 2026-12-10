@@ -217,13 +217,14 @@ export const updateChild = async (childId: string, data: any) => {
 
     return response.data;
   } catch (error: any) {
-    // PERBAIKAN: Logging agar detail error 422 (validation errors) terlihat
     if (error.response && error.response.status === 422) {
-      console.error("❌ Validasi Gagal (422):", error.response.data.errors);
-      // Melempar error agar ditangkap oleh catch di page.tsx
-      throw error.response.data; 
+      console.warn(
+        "⚠️ Validasi Gagal (422):",
+        JSON.stringify(error.response.data, null, 2)
+      );
+      throw error;
     }
-    console.error("❌ Gagal update anak:", error.response?.data || error.message);
+    console.warn("❌ Gagal update anak:", error.response?.data || error.message);
     throw error;
   }
 };
