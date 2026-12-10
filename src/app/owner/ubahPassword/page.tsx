@@ -143,7 +143,7 @@ export default function PasswordOrangtuaPage() {
                 value={confirmPass}
                 onChange={(e) => setConfirmPass(e.target.value)}
                 type={showConfirm ? "text" : "password"}
-                placeholder="Ulangi kata sandi baru"
+                placeholder="Masukkan ulang kata sandi baru"
                 className="w-full pl-11 pr-11 py-3 bg-gray-50/50 border border-teal-50/80 rounded-2xl text-sm focus:bg-white focus:ring-2 focus:ring-teal-100 focus:border-teal-400 outline-none transition-all text-gray-700 font-semibold shadow-2xs"
               />
               <button

@@ -289,7 +289,7 @@ export default function FormSekolah({
                 className="p-3 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-2.5 text-red-700 text-xs font-semibold leading-relaxed"
               >
                 <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                <span>{serverError}</span>
+                <span>{serverError === 'Validation Error' ? 'Terdapat beberapa isian yang belum valid. Mohon periksa kembali formulir Anda.' : serverError}</span>
               </motion.div>
             )}
 
@@ -412,7 +412,7 @@ export default function FormSekolah({
                 <input
                   type="email"
                   name="email"
-                  placeholder="jamsaren@gmail.com"
+                  placeholder="nama@email.com"
                   value={form.email}
                   onChange={handleChange}
                   className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.email
@@ -514,7 +514,7 @@ export default function FormSekolah({
                   <input
                     type={showPassword ? "text" : "password"}
                     name="password"
-                    placeholder="••••••••••••"
+                    placeholder="Masukkan kata sandi"
                     value={form.password}
                     onChange={handleChange}
                     autoComplete="new-password"

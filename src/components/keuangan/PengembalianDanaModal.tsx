@@ -627,9 +627,10 @@ export default function PengembalianDanaModal({
                           NOMINAL DIKEMBALIKAN (RP)
                         </label>
                         <input
-                          type="text"
+                          type="number"
                           value={nominalCustom}
                           onChange={(e) => setNominalCustom(e.target.value)}
+                          onWheel={(e) => e.currentTarget.blur()}
                           className="w-full px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-[10.5px] font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2B7A75]/20 focus:border-[#2B7A75]"
                         />
                       </div>

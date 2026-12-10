@@ -736,7 +736,7 @@ export default function Page() {
                         value={formData.email}
                         onChange={handleChange}
                         required
-                        placeholder="alamat@email.com"
+                        placeholder="nama@email.com"
                         className="w-full pl-11 pr-4 py-3 bg-gray-50/50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75] focus:bg-white focus:border-transparent outline-none transition-all text-gray-700"
                       />
                       {formData.email.trim().length > 0 && !isValidLaravelEmail(formData.email) && (

@@ -918,7 +918,8 @@ function TambahJadwalModal({ open, onClose, terapiType, onSubmit, allData }: Tam
                                         type="number"
                                         min={1}
                                         value={row.pertemuan || ""}
-                                        placeholder="Contoh: 4"
+                                        placeholder="Masukkan jumlah pertemuan"
+                                        onWheel={(e) => e.currentTarget.blur()}
                                         onChange={(e) => {
                                           updateRow(terapiName, idx, "pertemuan", parseInt(e.target.value) || 0);
                                           if (warningMessage) setWarningMessage("");
@@ -1595,6 +1596,8 @@ function EditModal({
                                       <label className={labelCls}>Pertemuan</label>
                                       <input type="number" min={0} value={row.pertemuan}
                                         onChange={(e) => updateRow(terapiName, idx, "pertemuan", parseInt(e.target.value) || 0)}
+                                        onWheel={(e) => e.currentTarget.blur()}
+                                        placeholder="Masukkan jumlah pertemuan"
                                         className="w-full px-2 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#81B7A9] text-gray-700 text-center" />
                                     </div>
                                   </div>

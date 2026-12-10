@@ -393,7 +393,7 @@ export default function ProfilePage() {
                         value={form.email}
                         onChange={handleChange}
                         className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#81B7A9]/40 focus:border-[#2B7A75] outline-none transition-all font-medium text-gray-700 shadow-sm"
-                        placeholder="contoh@puspa.com"
+                        placeholder="nama@email.com"
                       />
                     </div>
 

@@ -175,7 +175,7 @@ export default function UbahPasswordAdmin() {
                         setErrorMsg(null);
                       }}
                       className="w-full pl-4 pr-12 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#81B7A9]/40 focus:border-[#2B7A75] outline-none transition-all font-medium text-gray-800 shadow-sm"
-                      placeholder="Masukkan sandi lama Anda"
+                      placeholder="Masukkan kata sandi saat ini"
                     />
                     <button
                       type="button"
@@ -202,7 +202,7 @@ export default function UbahPasswordAdmin() {
                         setErrorMsg(null);
                       }}
                       className="w-full pl-4 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#81B7A9]/40 focus:border-[#2B7A75] outline-none transition-all font-medium text-gray-800 shadow-sm focus:bg-white"
-                      placeholder="Sandi baru (Min. 6 karakter)"
+                      placeholder="Masukkan kata sandi baru"
                     />
                     <button
                       type="button"
@@ -229,7 +229,7 @@ export default function UbahPasswordAdmin() {
                         setErrorMsg(null);
                       }}
                       className="w-full pl-4 pr-12 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#81B7A9]/40 focus:border-[#2B7A75] outline-none transition-all font-medium text-gray-800 shadow-sm focus:bg-white"
-                      placeholder="Ulangi sandi baru di atas"
+                      placeholder="Masukkan ulang kata sandi baru"
                     />
                     <button
                       type="button"

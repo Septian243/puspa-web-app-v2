@@ -263,7 +263,7 @@ export default function RegisterPage() {
                   maxLength={50}
                   autoComplete="off"
                   required
-                  placeholder="Pilih nama pengguna"
+                  placeholder="Masukkan nama pengguna"
                   className={`w-full pl-12 pr-4 py-3.5 bg-gray-50 border rounded-xl outline-none transition-all text-gray-700
                     ${usernameError ? "border-red-305 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10 hover:border-gray-300"}`}
                 />
@@ -295,7 +295,7 @@ export default function RegisterPage() {
                   onChange={handleChange}
                   autoComplete="new-password"
                   required
-                  placeholder="Buat kata sandi kuat"
+                  placeholder="Masukkan kata sandi"
                   className="w-full pl-12 pr-12 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none transition-all text-gray-700 font-medium focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10 hover:border-gray-300"
                 />
                 <button

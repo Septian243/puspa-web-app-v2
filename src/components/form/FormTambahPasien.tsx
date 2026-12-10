@@ -634,7 +634,7 @@ export default function FormTambahPasien({
                     <input
                       type="email"
                       name="email"
-                      placeholder="email@contoh.com"
+                      placeholder="nama@email.com"
                       value={form.email}
                       readOnly={parentMode === "existing" && !!selectedGuardian}
                       onChange={handleChange}

@@ -204,6 +204,7 @@ export default function FormUbahTerapis({
                 <input
                   type="email"
                   name="email"
+                  placeholder="nama@email.com"
                   value={formData.email}
                   onChange={handleChange}
                   className="w-full py-3 pr-4 text-sm font-medium text-gray-700 transition-all border border-gray-200 outline-none pl-11 bg-gray-50 rounded-xl focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-500/10"

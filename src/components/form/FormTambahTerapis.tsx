@@ -221,7 +221,7 @@ export default function FormTambahTerapis({
                   className="p-3 bg-red-50 border border-red-200 rounded-2xl flex items-start gap-2.5 text-red-700 text-xs font-semibold leading-relaxed"
                 >
                   <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                  <span>{serverError}</span>
+                  <span>{serverError === 'Validation Error' ? 'Terdapat beberapa isian yang belum valid. Mohon periksa kembali formulir Anda.' : serverError}</span>
                 </motion.div>
               )}
               
@@ -300,7 +300,7 @@ export default function FormTambahTerapis({
                   <input
                     type="email"
                     name="email"
-                    placeholder="budi@gmail.com"
+                    placeholder="nama@email.com"
                     value={formData.email}
                     onChange={handleChange}
                     className={`w-full pl-11 pr-4 py-3 bg-gray-50 border rounded-xl outline-none transition-all text-sm text-gray-700 font-medium ${errors.email ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10"}`}
@@ -386,7 +386,7 @@ export default function FormTambahTerapis({
                   <input
                     type={showPassword ? "text" : "password"}
                     name="password"
-                    placeholder="••••••••••••"
+                    placeholder="Masukkan kata sandi"
                     value={formData.password}
                     onChange={handleChange}
                     autoComplete="new-password"

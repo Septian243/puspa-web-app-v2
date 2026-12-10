@@ -78,7 +78,7 @@ export default function PasswordOrangtuaPage() {
                 onChange={(e) => setOldPass(e.target.value)}
                 type={showOld ? "text" : "password"}
                 className="w-full pl-4 pr-12 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75]/10 focus:border-[#2B7A75] outline-none transition-all text-sm font-semibold text-gray-700 bg-white"
-                placeholder="••••••••"
+                placeholder="Masukkan kata sandi saat ini"
               />
               <button
                 type="button"
@@ -101,7 +101,7 @@ export default function PasswordOrangtuaPage() {
                 onChange={(e) => setNewPass(e.target.value)}
                 type={showNew ? "text" : "password"}
                 className="w-full pl-4 pr-12 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75]/10 focus:border-[#2B7A75] outline-none transition-all text-sm font-semibold text-gray-700 bg-white"
-                placeholder="••••••••"
+                placeholder="Masukkan kata sandi baru"
               />
               <button
                 type="button"
@@ -124,7 +124,7 @@ export default function PasswordOrangtuaPage() {
                 onChange={(e) => setConfirmPass(e.target.value)}
                 type={showConfirm ? "text" : "password"}
                 className="w-full pl-4 pr-12 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#2B7A75]/10 focus:border-[#2B7A75] outline-none transition-all text-sm font-semibold text-gray-700 bg-white"
-                placeholder="••••••••"
+                placeholder="Masukkan ulang kata sandi baru"
               />
               <button
                 type="button"

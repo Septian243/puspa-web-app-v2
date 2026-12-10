@@ -126,6 +126,7 @@ export default function FormUbahAdmin({
                 <input
                   type="email"
                   name="email"
+                  placeholder="nama@email.com"
                   value={form.email}
                   onChange={handleChange}
                   className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl outline-none transition-all text-sm text-gray-700 font-medium focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-500/10"

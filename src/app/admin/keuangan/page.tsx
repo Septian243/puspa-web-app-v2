@@ -586,6 +586,8 @@ function _OldPengembalianDanaModal({
                   max={totalSesi}
                   value={kehadiran}
                   onChange={(e) => setKehadiran(Math.min(totalSesi, Math.max(0, Number(e.target.value))))}
+                  onWheel={(e) => e.currentTarget.blur()}
+                  placeholder="Masukkan total kehadiran"
                   className="w-20 px-3 py-2 border border-gray-200 rounded-xl text-sm text-center font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#2B7A75]/20 focus:border-[#2B7A75]"
                 />
                 <span className="text-sm font-medium text-gray-400 whitespace-nowrap">
@@ -2666,8 +2668,9 @@ function BuatTagihanForm({
                     type="number"
                     min={1}
                     value={row.jumlah_sesi}
-                    placeholder="Sesi"
+                    placeholder="Masukkan jumlah sesi"
                     onChange={(e) => updateTerapiRow(row.id, "jumlah_sesi", e.target.value === "" ? "" : Number(e.target.value))}
+                    onWheel={(e) => e.currentTarget.blur()}
                     className={`${inputClass} text-center`}
                   />
 
@@ -2676,11 +2679,12 @@ function BuatTagihanForm({
                     type="number"
                     min={0}
                     value={row.harga_sesi}
-                    placeholder={isPaket ? "Harga paket" : "Harga/sesi"}
+                    placeholder={isPaket ? "Masukkan harga paket" : "Masukkan harga per sesi"}
                     onChange={(e) => {
                       updateTerapiRow(row.id, "harga_sesi", e.target.value === "" ? "" : Number(e.target.value));
                       setErrors(prev => ({ ...prev, terapi: prev.terapi?.filter(t => !(t.id === row.id && t.field === "harga_sesi")) }));
                     }}
+                    onWheel={(e) => e.currentTarget.blur()}
                     className={`${inputClass} ${errors.terapi?.some(t => t.id === row.id && t.field === "harga_sesi") ? "!border-red-500 !ring-red-500/20 !bg-red-50" : ""}`}
                   />
 
@@ -2760,6 +2764,8 @@ function BuatTagihanForm({
                 min={0}
                 value={potongan}
                 onChange={(e) => setPotongan(Number(e.target.value))}
+                onWheel={(e) => e.currentTarget.blur()}
+                placeholder="Masukkan potongan harga"
                 className={`${inputClass} max-w-xs`}
               />
             </div>

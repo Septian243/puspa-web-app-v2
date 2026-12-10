@@ -244,7 +244,7 @@ function ResetPasswordContent() {
                 </div>
                 <input
                   type={showConfirm ? "text" : "password"}
-                  placeholder="Konfirmasi kata sandi baru"
+                  placeholder="Masukkan ulang kata sandi baru"
                   className={`w-full pl-12 pr-12 py-3.5 bg-gray-50 border border-gray-200 rounded-xl outline-none transition-all text-gray-700 font-medium focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10 hover:border-gray-300`}
                   value={confirm}
                   onChange={(e) => {

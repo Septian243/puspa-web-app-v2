@@ -119,7 +119,7 @@ export default function UbahPasswordSekolahPage() {
                 type={showCurrent ? "text" : "password"}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Masukkan kata sandi saat ini"
                 className={`w-full pl-4 pr-12 py-3 border rounded-xl outline-none transition-all text-sm font-semibold text-gray-700 bg-white placeholder:text-gray-400 ${
                   errors.currentPassword
                     ? "border-red-300 focus:ring-2 focus:ring-red-500/10 focus:border-red-500"
@@ -152,7 +152,7 @@ export default function UbahPasswordSekolahPage() {
                 type={showNew ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Masukkan kata sandi baru"
                 className={`w-full pl-4 pr-12 py-3 border rounded-xl outline-none transition-all text-sm font-semibold text-gray-700 bg-white placeholder:text-gray-400 ${
                   errors.newPassword
                     ? "border-red-300 focus:ring-2 focus:ring-red-500/10 focus:border-red-500"
@@ -185,7 +185,7 @@ export default function UbahPasswordSekolahPage() {
                 type={showConfirm ? "text" : "password"}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Masukkan ulang kata sandi baru"
                 className={`w-full pl-4 pr-12 py-3 border rounded-xl outline-none transition-all text-sm font-semibold text-gray-700 bg-white placeholder:text-gray-400 ${
                   errors.confirmPassword
                     ? "border-red-300 focus:ring-2 focus:ring-red-500/10 focus:border-red-500"
