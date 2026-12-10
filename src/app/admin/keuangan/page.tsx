@@ -2693,12 +2693,8 @@ function BuatTagihanForm({
                     value={row.jumlah_sesi}
                     placeholder="Masukkan jumlah sesi"
                     onChange={(e) => updateTerapiRow(row.id, "jumlah_sesi", e.target.value === "" ? "" : Number(e.target.value))}
-<<<<<<< HEAD
                     onWheel={(e) => e.currentTarget.blur()}
-                    className={`${inputClass} text-center`}
-=======
                     className={`${inputClass} text-center ${isTerapiLocked ? "bg-gray-100 text-gray-400 cursor-not-allowed opacity-70" : ""}`}
->>>>>>> c3ba2ca73b229e553e907fa1f530972129eb4647
                   />
 
                   <input
@@ -2712,12 +2708,8 @@ function BuatTagihanForm({
                       updateTerapiRow(row.id, "harga_sesi", e.target.value === "" ? "" : Number(e.target.value));
                       setErrors(prev => ({ ...prev, terapi: prev.terapi?.filter(t => !(t.id === row.id && t.field === "harga_sesi")) }));
                     }}
-<<<<<<< HEAD
                     onWheel={(e) => e.currentTarget.blur()}
-                    className={`${inputClass} ${errors.terapi?.some(t => t.id === row.id && t.field === "harga_sesi") ? "!border-red-500 !ring-red-500/20 !bg-red-50" : ""}`}
-=======
                     className={`${inputClass} ${isTerapiLocked ? "bg-gray-100 text-gray-400 cursor-not-allowed opacity-70" : ""} ${errors.terapi?.some(t => t.id === row.id && t.field === "harga_sesi") ? "!border-red-500 !ring-red-500/20 !bg-red-50" : ""}`}
->>>>>>> c3ba2ca73b229e553e907fa1f530972129eb4647
                   />
 
                   <p className="text-sm font-extrabold text-gray-800 whitespace-nowrap">
