@@ -292,7 +292,10 @@ export default function FormCatatKehadiran({
             getTherapists(target.therapyType).then((res) => {
                 if (Array.isArray(res) && res.length > 0) {
                     setSectionTherapists(
-                        res.map((t: any) => ({
+                        res.filter((t: any) => {
+                            const status = String(t.status ?? "").trim().toLowerCase();
+                            return status === "terverifikasi" || status === "verified";
+                        }).map((t: any) => ({
                             id: String(t.therapist_id ?? t.id ?? ""),
                             name: t.therapist_name || t.name || "",
                         }))
@@ -585,7 +588,7 @@ export default function FormCatatKehadiran({
                                                                 }}
                                                                 hasError={Boolean(errors.terapisBaru)}
                                                                 modalRef={modalRef}
-                                                                options={sectionTherapists.length > 0 ? sectionTherapists : therapistsList}
+                                                                options={target?.therapyType ? sectionTherapists : therapistsList}
                                                             />
                                                             {errors.terapisBaru && (
                                                                 <p className="text-[10px] text-red-500 font-medium">

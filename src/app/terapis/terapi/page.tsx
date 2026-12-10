@@ -141,12 +141,26 @@ const transformSessionItemToRow = (
       if (match) {
         tanggalLama = match[1];
         if (match[2]) {
-          waktuLama = match[2].trim();
+          // Catatan reschedule menyimpan waktu jadwal baru. Waktu di record
+          // sesi yang tampil adalah jadwal lama pada data legacy.
+          waktuLama = `${item.start_time} - ${item.end_time}`;
+          waktu = match[2].trim().replace(/\./g, ":");
         }
       } else {
         const oldDate = item.notes.replace("Reschedule dari sesi tanggal", "").trim();
         tanggalLama = oldDate;
       }
+    }
+
+    const newDate = item.reschedule_info?.new_session_date;
+    if (newDate && newDate !== "-") {
+      tanggal = newDate;
+    }
+
+    const newStart = item.reschedule_info?.start_time || item.reschedule_info?.new_start_time;
+    const newEnd = item.reschedule_info?.end_time || item.reschedule_info?.new_end_time;
+    if (newStart && newEnd && newStart !== "-" && newEnd !== "-") {
+      waktu = `${newStart.slice(0, 5)} - ${newEnd.slice(0, 5)}`;
     }
   }
 
