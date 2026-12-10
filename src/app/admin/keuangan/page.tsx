@@ -395,10 +395,10 @@ function BuktiTransferModal({
             {isPdf ? (
               <iframe src={fullUrl} className="w-full h-[450px] rounded-xl border border-gray-200" title="Bukti Transfer PDF" />
             ) : imgError ? (
-              <div className="flex flex-col items-center gap-3 text-center p-6">
+              <div className="flex flex-col items-center gap-3 p-6 text-center">
                 <AlertCircle size={36} className="text-gray-300" />
                 <p className="text-sm font-semibold text-gray-500">Gagal memuat gambar bukti transfer.</p>
-                <p className="text-xs text-gray-400 break-all max-w-xs">{fullUrl}</p>
+                <p className="max-w-xs text-xs text-gray-400 break-all">{fullUrl}</p>
                 <a href={fullUrl} target="_blank" rel="noreferrer"
                   className="mt-1 text-xs font-bold text-blue-600 underline hover:text-blue-800">
                   Coba buka langsung di tab baru →
@@ -1884,6 +1884,7 @@ function BuatTagihanForm({
   const [childSchedules, setChildSchedules] = useState<ScheduleItem[]>([]);
   const [scheduleDetails, setScheduleDetails] = useState<Record<string, ScheduleDetailItem>>({});
   const [autoFilledFromSchedule, setAutoFilledFromSchedule] = useState(false);
+  const [noSessionsInPeriod, setNoSessionsInPeriod] = useState(false);
   const lastAutoAppliedKey = useRef<string>("");
 
   // Harga & Pembayaran
@@ -1905,6 +1906,7 @@ function BuatTagihanForm({
   const resetTerapiToDefault = () => {
     setTerapiRows([{ id: genId(), jenis: "", jumlah_sesi: "", harga_sesi: "" }]);
     setAutoFilledFromSchedule(false);
+    setNoSessionsInPeriod(false);
     lastAutoAppliedKey.current = "";
     setErrors((prev) => ({ ...prev, terapi: [] }));
   };
@@ -2003,16 +2005,14 @@ function BuatTagihanForm({
 
       if (effStart > effEnd) return;
 
-      // A. Cek sesi faktual jika detail sudah ada
-      if (
+      const hasFactualSessions =
         detail?.sessions &&
         Array.isArray(detail.sessions) &&
-        detail.sessions.length > 0
-      ) {
-        const inRange = detail.sessions.filter((sess) => {
+        detail.sessions.length > 0;
+
+      if (hasFactualSessions) {
+        const inRange = detail.sessions!.filter((sess) => {
           if (!sess.session_date) return false;
-          // PENTING: Filter keluar sesi yang merupakan limpahan reschedule dari bulan sebelumnya!
-          // Sesi reschedule sudah dibayar lunas di invoice periode asalnya sehingga TIDAK boleh ditagihkan lagi.
           if (
             (sess as any).reschedule_replacement ||
             (sess as any).rescheduleReplacement ||
@@ -2020,19 +2020,18 @@ function BuatTagihanForm({
           ) {
             return false;
           }
-          return sess.session_date >= effStart && sess.session_date <= effEnd;
+          const sessionDate = String(sess.session_date).slice(0, 10);
+          return sessionDate >= effStart && sessionDate <= effEnd;
         });
         schCount = inRange.length;
-      }
+      } else {
+        if (sch.day_of_week) {
+          schCount = countDayOccurrences(sch.day_of_week, effStart, effEnd);
+        }
 
-      // B. Cek berdasarkan kemunculan hari kalender reguler
-      if (schCount === 0 && sch.day_of_week) {
-        schCount = countDayOccurrences(sch.day_of_week, effStart, effEnd);
-      }
-
-      // C. Fallback default
-      if (schCount === 0 && (!sch.day_of_week || sch.day_of_week < 1)) {
-        schCount = Number(sch.total_meetings) || 4;
+        if (schCount === 0 && (!sch.day_of_week || sch.day_of_week < 1)) {
+          schCount = Number(sch.total_meetings) || 4;
+        }
       }
 
       grouped[jenis].totalSessions += schCount;
@@ -2054,6 +2053,10 @@ function BuatTagihanForm({
       });
       setTerapiRows(newRows);
       setAutoFilledFromSchedule(true);
+      setNoSessionsInPeriod(false);
+    } else if (existingRows.length === 0) {
+      resetTerapiToDefault();
+      setNoSessionsInPeriod(true);
     }
   };
 
@@ -2196,7 +2199,14 @@ function BuatTagihanForm({
   const selectClass =
     "w-full px-3.5 py-2.5 bg-white border border-gray-200 rounded-xl text-sm text-gray-700 font-medium focus:outline-none focus:ring-2 focus:ring-[#2B7A75]/20 focus:border-[#2B7A75] transition-all cursor-pointer appearance-none";
 
+  const isTerapiLocked = noSessionsInPeriod && !autoFilledFromSchedule && !isEditMode;
+
   const handleSimpan = async () => {
+    if (isTerapiLocked) {
+      showErrorToast("Tidak ada sesi terapi pada periode yang dipilih.", "Tidak Dapat Membuat Tagihan");
+      return;
+    }
+
     const newErrors: typeof errors = { terapi: [] };
     let hasError = false;
 
@@ -2312,13 +2322,12 @@ function BuatTagihanForm({
                   )}
                 </label>
                 <div
-                  className={`relative flex items-center rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-all ${
-                    isLockedChild
+                  className={`relative flex items-center rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-all ${isLockedChild
                       ? "border-gray-200 bg-gray-50 text-gray-700 cursor-not-allowed select-none"
                       : errors.anak
-                      ? "!border-red-500 !ring-red-500/20 !bg-red-50"
-                      : "border-gray-200 bg-white focus-within:border-[#2B7A75] focus-within:ring-2 focus-within:ring-[#2B7A75]/20"
-                  }`}
+                        ? "!border-red-500 !ring-red-500/20 !bg-red-50"
+                        : "border-gray-200 bg-white focus-within:border-[#2B7A75] focus-within:ring-2 focus-within:ring-[#2B7A75]/20"
+                    }`}
                 >
                   <input
                     ref={childInputRef}
@@ -2347,9 +2356,8 @@ function BuatTagihanForm({
                           ? "Cari nama anak / nama orang tua..."
                           : "Pilih Nama Anak"
                     }
-                    className={`w-full text-sm font-medium text-gray-800 bg-transparent outline-none ${
-                      isLockedChild ? "cursor-not-allowed pr-3 font-semibold" : "pr-14"
-                    } placeholder:text-gray-400`}
+                    className={`w-full text-sm font-medium text-gray-800 bg-transparent outline-none ${isLockedChild ? "cursor-not-allowed pr-3 font-semibold" : "pr-14"
+                      } placeholder:text-gray-400`}
                     readOnly={isLoadingChildren || isLockedChild}
                     disabled={isLockedChild}
                   />
@@ -2390,9 +2398,8 @@ function BuatTagihanForm({
                         <Loader2 className="w-4 h-4 animate-spin text-[#2B7A75]" />
                       ) : (
                         <ChevronDown
-                          className={`w-4 h-4 transition-transform duration-200 ${
-                            isChildDropdownOpen ? "rotate-180 text-[#2B7A75]" : ""
-                          }`}
+                          className={`w-4 h-4 transition-transform duration-200 ${isChildDropdownOpen ? "rotate-180 text-[#2B7A75]" : ""
+                            }`}
                         />
                       )}
                     </div>
@@ -2461,9 +2468,8 @@ function BuatTagihanForm({
                   readOnly={isLockedChild}
                   disabled={isLockedChild}
                   placeholder="Nama Orangtua/Wali"
-                  className={`${inputClass} bg-gray-50 placeholder:text-gray-400 ${
-                    isLockedChild ? "cursor-not-allowed font-semibold text-gray-700" : ""
-                  }`}
+                  className={`${inputClass} bg-gray-50 placeholder:text-gray-400 ${isLockedChild ? "cursor-not-allowed font-semibold text-gray-700" : ""
+                    }`}
                 />
               </div>
             </div>
@@ -2593,7 +2599,7 @@ function BuatTagihanForm({
               2
             </div>
             <h2 className="text-sm font-extrabold text-gray-800">Terapi & Jumlah Sesi</h2>
-            {autoFilledFromSchedule && (
+            {autoFilledFromSchedule ? (
               <motion.span
                 initial={{ opacity: 0, scale: 0.9, y: -2 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -2601,12 +2607,27 @@ function BuatTagihanForm({
                 className="ml-auto text-[10px] font-bold text-[#1E5C58] bg-[#EAF7F2] border border-[#2B7A75]/20 px-2 py-0.5 rounded-full flex items-center gap-1"
               >
                 <CheckCircle2 size={11} className="text-[#2B7A75]" />
-                Otomatis dihitung dari kalender jadwal
+                Otomatis dihitung dari data presensi
               </motion.span>
-            )}
+            ) : noSessionsInPeriod ? (
+              <span className="ml-auto text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                <AlertCircle size={11} className="text-amber-600" />
+                Tidak ada sesi
+              </span>
+            ) : null}
           </div>
 
           <div className="p-5 space-y-3">
+            {noSessionsInPeriod && !autoFilledFromSchedule && (
+              <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs font-semibold text-amber-800">
+                <AlertCircle size={15} className="text-amber-600 shrink-0" />
+                <span>
+                  {isPaket
+                    ? "Tidak ada sesi terapi pada rentang tanggal tersebut."
+                    : "Tidak ada sesi terapi di bulan tersebut."}
+                </span>
+              </div>
+            )}
             <div className="hidden sm:grid grid-cols-[1.2fr_90px_1fr_1.1fr_auto] gap-3 items-center">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-400">
                 Jenis terapi
@@ -2648,9 +2669,10 @@ function BuatTagihanForm({
                     <div className="relative">
                       <select
                         id={`jenis-terapi-${idx}`}
+                        disabled={isTerapiLocked}
                         value={row.jenis}
                         onChange={(e) => updateTerapiRow(row.id, "jenis", e.target.value)}
-                        className={`${selectClass} pr-8 ${!row.jenis ? "text-gray-400" : "text-gray-700"}`}
+                        className={`${selectClass} pr-8 ${!row.jenis ? "text-gray-400" : "text-gray-700"} ${isTerapiLocked ? "bg-gray-100 text-gray-400 cursor-not-allowed opacity-70" : ""}`}
                       >
                         <option value="" disabled className="text-gray-400">Pilih Jenis Terapi</option>
                         {JENIS_TERAPI_OPTIONS.map((j) => (
@@ -2665,23 +2687,25 @@ function BuatTagihanForm({
                     id={`jumlah-sesi-${idx}`}
                     type="number"
                     min={1}
+                    disabled={isTerapiLocked}
                     value={row.jumlah_sesi}
                     placeholder="Sesi"
                     onChange={(e) => updateTerapiRow(row.id, "jumlah_sesi", e.target.value === "" ? "" : Number(e.target.value))}
-                    className={`${inputClass} text-center`}
+                    className={`${inputClass} text-center ${isTerapiLocked ? "bg-gray-100 text-gray-400 cursor-not-allowed opacity-70" : ""}`}
                   />
 
                   <input
                     id={`harga-sesi-${idx}`}
                     type="number"
                     min={0}
+                    disabled={isTerapiLocked}
                     value={row.harga_sesi}
                     placeholder={isPaket ? "Harga paket" : "Harga/sesi"}
                     onChange={(e) => {
                       updateTerapiRow(row.id, "harga_sesi", e.target.value === "" ? "" : Number(e.target.value));
                       setErrors(prev => ({ ...prev, terapi: prev.terapi?.filter(t => !(t.id === row.id && t.field === "harga_sesi")) }));
                     }}
-                    className={`${inputClass} ${errors.terapi?.some(t => t.id === row.id && t.field === "harga_sesi") ? "!border-red-500 !ring-red-500/20 !bg-red-50" : ""}`}
+                    className={`${inputClass} ${isTerapiLocked ? "bg-gray-100 text-gray-400 cursor-not-allowed opacity-70" : ""} ${errors.terapi?.some(t => t.id === row.id && t.field === "harga_sesi") ? "!border-red-500 !ring-red-500/20 !bg-red-50" : ""}`}
                   />
 
                   <p className="text-sm font-extrabold text-gray-800 whitespace-nowrap">
@@ -2707,8 +2731,12 @@ function BuatTagihanForm({
             <button
               type="button"
               id="btn-tambah-terapi"
+              disabled={isTerapiLocked}
               onClick={addTerapiRow}
-              className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 border border-dashed border-[#2B7A75] rounded-xl text-sm font-semibold text-[#2B7A75] hover:bg-teal-50 transition-colors mt-1"
+              className={`inline-flex items-center gap-1.5 px-4 py-2 border border-dashed rounded-xl text-sm font-semibold transition-colors mt-1 ${isTerapiLocked
+                  ? "border-gray-300 text-gray-400 bg-gray-100 cursor-not-allowed opacity-70"
+                  : "cursor-pointer border-[#2B7A75] text-[#2B7A75] hover:bg-teal-50"
+                }`}
             >
               <Plus size={15} />
               Tambah terapi
@@ -2813,9 +2841,9 @@ function BuatTagihanForm({
             <button
               id="btn-simpan-tagihan"
               type="button"
-              disabled={isSaving || !!isSubmitting}
+              disabled={isSaving || !!isSubmitting || isTerapiLocked}
               onClick={handleSimpan}
-              className={`cursor-pointer px-6 py-2.5 text-white rounded-xl text-sm font-bold shadow-sm transition-colors inline-flex items-center gap-2 ${(isSaving || isSubmitting) ? "opacity-75 cursor-not-allowed" : ""
+              className={`px-6 py-2.5 text-white rounded-xl text-sm font-bold shadow-sm transition-colors inline-flex items-center gap-2 ${(isSaving || isSubmitting || isTerapiLocked) ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
                 } ${initialData ? "bg-[#059669] hover:bg-[#047857] shadow-emerald-700/20" : "bg-[#1E5C58] hover:bg-[#174d49] shadow-teal-700/20"}`}
             >
               {(isSaving || isSubmitting) && <Loader2 size={16} className="animate-spin" />}
