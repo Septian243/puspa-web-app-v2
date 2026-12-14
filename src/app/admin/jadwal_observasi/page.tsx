@@ -41,7 +41,7 @@ import {
   saveAssessmentAsessorByBidangLocal,
   getAssessmentAsessorByBidangLocal,
 } from "@/lib/api/jadwal_observasi";
-import { getTherapists } from "@/lib/api/jadwal_terapi";
+import { getTherapists, isVerifiedTherapist } from "@/lib/api/jadwal_terapi";
 
 export default function JadwalPage() {
   const router = useRouter();
@@ -95,6 +95,7 @@ export default function JadwalPage() {
   const [filterDate, setFilterDate] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [therapists, setTherapists] = useState<any[]>([]);
+  const [therapistsLoaded, setTherapistsLoaded] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -106,6 +107,8 @@ export default function JadwalPage() {
         }
       } catch (err) {
         console.error("Gagal memuat data terapis:", err);
+      } finally {
+        if (isMounted) setTherapistsLoaded(true);
       }
     }
     loadTherapists();
@@ -237,6 +240,66 @@ export default function JadwalPage() {
     router.push(`/admin/riwayat-hasil?observation_id=${observation_id}`);
   const handleLihatHasil = (id: number) =>
     router.push(`/admin/hasil-observasi?observation_id=${id}`);
+
+  const handleLihatRincian = async (j: Jadwal) => {
+    setOpenDropdown(null);
+    try {
+      const detail = await getObservationDetail(j.observation_id, "scheduled");
+      const baseData = detail && typeof detail === "object" ? detail : {};
+
+      const therapistName =
+        baseData.therapist_name ||
+        baseData.observer_name ||
+        baseData.nama_terapis ||
+        (typeof baseData.observer === "string" && baseData.observer !== "-"
+          ? baseData.observer
+          : null) ||
+        (typeof baseData.therapist === "string" && baseData.therapist !== "-"
+          ? baseData.therapist
+          : null) ||
+        baseData.therapist?.therapist_name ||
+        baseData.therapist?.name ||
+        baseData.observer?.therapist_name ||
+        baseData.observer?.name ||
+        (j.observer && j.observer !== "-" ? j.observer : null) ||
+        "-";
+
+      setSelectedObservation({
+        ...baseData,
+        observation_id: j.observation_id,
+        child_name: baseData.child_name || j.nama || "-",
+        child_age:
+          baseData.child_age || (j.usia && j.usia !== "-" ? j.usia : "-"),
+        child_gender:
+          baseData.child_gender ||
+          (j.jenisKelamin && j.jenisKelamin !== "-" ? j.jenisKelamin : "-"),
+        child_school:
+          baseData.child_school ||
+          (j.sekolah && j.sekolah !== "-" ? j.sekolah : "-"),
+        parent_name:
+          baseData.parent_name || baseData.guardian_name || j.orangtua || "-",
+        parent_phone:
+          baseData.parent_phone || baseData.guardian_phone || j.telepon || "-",
+        scheduled_date:
+          baseData.scheduled_date ||
+          baseData.observation_date ||
+          j.tanggalObservasi ||
+          "Belum Terjadwal",
+        scheduled_time:
+          baseData.scheduled_time ||
+          baseData.time ||
+          baseData.waktu ||
+          j.waktu ||
+          "-",
+        therapist_name: therapistName,
+        admin_name:
+          baseData.admin_name || baseData.administrator || j.administrator || "-",
+      });
+      setOpenDetail(true);
+    } catch (err) {
+      handleApiError(err, "Gagal memuat detail observasi");
+    }
+  };
   // Parse recommendation text into bidang keys
   const parseRecommendation = (rec: string): string[] => {
     const map: Record<string, string> = {
@@ -833,26 +896,7 @@ export default function JadwalPage() {
                                         Edit Jadwal
                                       </button>
                                       <button
-                                        onClick={async () => {
-                                          try {
-                                            const token =
-                                              localStorage.getItem("token");
-                                            const res = await fetch(
-                                              `/api/observations/${j.observation_id}/detail?type=scheduled`,
-                                              {
-                                                headers: {
-                                                  Authorization: `Bearer ${token}`,
-                                                },
-                                              },
-                                            );
-                                            const data = await res.json();
-                                            setSelectedObservation(data.data);
-                                            setOpenDetail(true);
-                                            setOpenDropdown(null);
-                                          } catch (err) {
-                                            handleApiError(err, "Gagal memuat detail observasi");
-                                          }
-                                        }}
+                                        onClick={() => handleLihatRincian(j)}
                                         className="cursor-pointer flex items-center w-full px-3 py-2 text-xs font-bold text-gray-700 hover:bg-teal-50 hover:text-teal-700 rounded-xl transition-colors"
                                       >
                                         <Eye size={14} className="mr-2" /> Lihat
@@ -1043,24 +1087,7 @@ export default function JadwalPage() {
                               <Settings size={16} />
                             </button>
                             <button
-                              onClick={async () => {
-                                try {
-                                  const token = localStorage.getItem("token");
-                                  const res = await fetch(
-                                    `/api/observations/${j.observation_id}/detail?type=scheduled`,
-                                    {
-                                      headers: {
-                                        Authorization: `Bearer ${token}`,
-                                      },
-                                    },
-                                  );
-                                  const data = await res.json();
-                                  setSelectedObservation(data.data);
-                                  setOpenDetail(true);
-                                } catch (err) {
-                                  handleApiError(err, "Gagal memuat detail observasi");
-                                }
-                              }}
+                              onClick={() => handleLihatRincian(j)}
                               className="p-1.5 bg-white border border-teal-50 text-[#2B7A75] rounded-lg shadow-xs active:scale-90 transition-transform"
                             >
                               <Eye size={16} />
@@ -1146,12 +1173,16 @@ export default function JadwalPage() {
                 : ""
           }
           initialPetugasId={tab === "selesai" ? undefined : (selectedPasien.therapist_id || undefined)}
-          petugasList={therapists.map((t: any) => ({
-            id: t.therapist_id || t.id,
-            name: t.therapist_name || t.name || "",
-            section: t.therapist_section || t.section || "",
-            role: t.role || "",
-          }))}
+          petugasList={
+            therapistsLoaded
+              ? therapists.filter(isVerifiedTherapist).map((t: any) => ({
+                id: t.therapist_id || t.id,
+                name: t.therapist_name || t.name || "",
+                section: t.therapist_section || t.section || "",
+                role: t.role || "",
+              }))
+              : undefined
+          }
           initialPetugasByBidang={undefined}
           allowedBidang={tab === "selesai" ? allowedBidang : undefined}
           bidangTherapistOptions={tab === "selesai" ? bidangTherapistOptions : undefined}

@@ -16,10 +16,29 @@ import {
   Clock,
   Layers,
 } from "lucide-react";
-import { getAllAdmins, getAdminComputedStatus } from "@/lib/api/ownerAdmin";
+import {
+  getAllAdmins,
+  getAdminComputedStatus,
+  extractRoleFromAdmin,
+} from "@/lib/api/ownerAdmin";
+import { getAdminRoles, getAdminRoleUsersFromApi } from "@/lib/api/ownerHakAkses";
 import { getAdminById } from "@/lib/api/data_admin";
+import axiosInstance from "@/lib/axios";
 
 const DEFAULT_SAMPLE_ADMINS: any[] = [];
+
+function formatJenisLabel(rawRole?: string): string {
+  if (!rawRole || rawRole === "-" || rawRole.trim() === "") {
+    return "-";
+  }
+  const trimmed = rawRole.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower.includes("layanan")) return "Layanan";
+  if (lower.includes("keuangan")) return "Keuangan";
+  if (lower.includes("presensi")) return "Presensi";
+  if (lower === "admin") return "Admin";
+  return trimmed.replace(/^admin[\s\-_]+/i, "").trim() || trimmed;
+}
 
 function renderJenisBadge(jenis?: string) {
   if (!jenis || jenis === "-" || jenis.trim() === "") {
@@ -82,20 +101,97 @@ const AdminListPage: React.FC = () => {
   async function fetchAdmins() {
     try {
       setLoading(true);
-      const res = await getAllAdmins();
+      const [res, rolesRes] = await Promise.all([
+        getAllAdmins(),
+        getAdminRoles().catch(() => ({ success: false, data: [] as any[] })),
+      ]);
+
+      // Bangun lookup role dari /owner/admin-roles/{id}/users (prioritaskan role spesifik non-"admin")
+      const roleByIdentifier = new Map<string, string>();
+      if (rolesRes.success && Array.isArray(rolesRes.data) && rolesRes.data.length > 0) {
+        const sortedRoles = [...rolesRes.data].sort((a, b) => {
+          const aIsBase = String(a.name || "").toLowerCase() === "admin" ? 1 : 0;
+          const bIsBase = String(b.name || "").toLowerCase() === "admin" ? 1 : 0;
+          return aIsBase - bIsBase;
+        });
+
+        const roleUserResults = await Promise.all(
+          sortedRoles.map(async (role) => ({
+            label: role.display_name || role.name,
+            isBaseAdmin: String(role.name || "").toLowerCase() === "admin",
+            users: await getAdminRoleUsersFromApi(role.id),
+          }))
+        );
+
+        for (const group of roleUserResults) {
+          for (const u of group.users) {
+            const keys = [u.admin_id, u.user_id, u.email, u.name]
+              .filter(Boolean)
+              .map((k) => String(k).toLowerCase().trim());
+            for (const key of keys) {
+              if (!roleByIdentifier.has(key)) {
+                roleByIdentifier.set(key, group.label);
+              }
+            }
+          }
+        }
+      }
+
       if (res.success && Array.isArray(res.data)) {
         // Tampilkan seluruh admin termasuk yang belum terverifikasi
-        const processed = res.data.map((item: any) => {
+        const initialProcessed = res.data.map((item: any) => {
           const computed = getAdminComputedStatus(item);
+          const keys = [
+            item.admin_id,
+            item.user_id,
+            item.id,
+            item.email,
+            item.username,
+            item.admin_name,
+          ]
+            .filter(Boolean)
+            .map((k) => String(k).toLowerCase().trim());
+
+          const matchedRoleFromApi = keys
+            .map((k) => roleByIdentifier.get(k))
+            .find((val) => Boolean(val));
+
+          const rawRole =
+            computed.status === "Terverifikasi"
+              ? matchedRoleFromApi ||
+                computed.role ||
+                extractRoleFromAdmin(item)
+              : undefined;
+
           return {
             ...item,
             status: computed.status,
-            jenis: computed.role || item.jenis || item.role || item.admin_type || "-",
+            jenis: formatJenisLabel(rawRole),
             isVerifiedOrRejected: computed.isVerifiedOrRejected,
           };
         });
 
-        setAdmins(processed);
+        // Fallback: jika ada admin terverifikasi yang jenisnya masih "-", cek detail /admins/{id}
+        const enriched = await Promise.all(
+          initialProcessed.map(async (item: any) => {
+            if (item.status !== "Terverifikasi" || (item.jenis && item.jenis !== "-")) {
+              return item;
+            }
+            try {
+              const detailRes = await axiosInstance.get(`/admins/${item.admin_id}`);
+              const detailData = detailRes.data?.data;
+              const detailRole = extractRoleFromAdmin(detailData);
+              if (detailRole) {
+                return { ...item, jenis: formatJenisLabel(detailRole) };
+              }
+            } catch {
+              // Abaikan jika gagal
+            }
+            return item;
+          })
+        );
+
+        setAdmins(enriched);
       } else {
         setAdmins([]);
       }
@@ -113,18 +209,26 @@ const AdminListPage: React.FC = () => {
       const data = await getAdminById(adminItem.admin_id);
       const merged = { ...adminItem, ...(data || {}) };
       const computed = getAdminComputedStatus(merged);
+      const resolvedJenis =
+        adminItem.jenis && adminItem.jenis !== "-"
+          ? adminItem.jenis
+          : formatJenisLabel(computed.role || extractRoleFromAdmin(merged));
       setSelectedAdmin({
         ...merged,
         status: computed.status,
-        jenis: computed.role || adminItem.jenis || merged.jenis || "-",
+        jenis: resolvedJenis,
       });
     } catch (error) {
       console.error("Gagal mengambil detail admin:", error);
       const computed = getAdminComputedStatus(adminItem);
+      const resolvedJenis =
+        adminItem.jenis && adminItem.jenis !== "-"
+          ? adminItem.jenis
+          : formatJenisLabel(computed.role);
       setSelectedAdmin({
         ...adminItem,
         status: computed.status,
-        jenis: computed.role || adminItem.jenis || "-",
+        jenis: resolvedJenis,
       });
     } finally {
       setLoadingDetail(false);

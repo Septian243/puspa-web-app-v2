@@ -122,6 +122,46 @@ export function registerNewUnverifiedAdmin(adminData: {
   }
 }
 
+export function extractRoleFromAdmin(admin: any): string | undefined {
+  if (!admin || typeof admin !== "object") return undefined;
+
+  const pickRoleName = (r: any): string | undefined => {
+    if (!r) return undefined;
+    if (typeof r === "string") return r.trim() || undefined;
+    if (typeof r === "object") {
+      const val = r.display_name || r.name || r.role_name || r.role;
+      return typeof val === "string" ? val.trim() || undefined : undefined;
+    }
+    return undefined;
+  };
+
+  const roleArrays = [admin.roles, admin.user?.roles];
+  for (const arr of roleArrays) {
+    if (Array.isArray(arr) && arr.length > 0) {
+      const names = arr.map(pickRoleName).filter((n): n is string => Boolean(n));
+      const specific = names.find((n) => n.toLowerCase() !== "admin");
+      if (specific) return specific;
+      if (names[0]) return names[0];
+    }
+  }
+
+  const candidates = [
+    admin.jenis,
+    admin.admin_type,
+    admin.role_name,
+    admin.admin_role,
+    admin.display_name,
+    pickRoleName(admin.role),
+    pickRoleName(admin.user?.role),
+  ];
+
+  const valid = candidates.filter(
+    (c): c is string => typeof c === "string" && c.trim() !== "" && c.trim() !== "-"
+  );
+  const specific = valid.find((c) => c.toLowerCase() !== "admin");
+  return specific || valid[0];
+}
+
 export function getAdminComputedStatus(admin: any): {
   status: "Terverifikasi" | "Ditolak" | "Tidak Terverifikasi";
   isVerifiedOrRejected: boolean;
@@ -149,7 +189,7 @@ export function getAdminComputedStatus(admin: any): {
       return {
         status: "Terverifikasi",
         isVerifiedOrRejected: true,
-        role: verifiedRecord[id].role || admin.jenis || admin.role,
+        role: verifiedRecord[id].role || extractRoleFromAdmin(admin),
       };
     }
   }
@@ -201,7 +241,7 @@ export function getAdminComputedStatus(admin: any): {
   return {
     status: "Terverifikasi",
     isVerifiedOrRejected: true,
-    role: admin.jenis || admin.role,
+    role: extractRoleFromAdmin(admin),
   };
 }
 

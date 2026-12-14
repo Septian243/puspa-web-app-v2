@@ -173,6 +173,14 @@ export async function deleteSchedule(id: string) {
   }
 }
 
+/**
+ * Memeriksa apakah terapis sudah berstatus terverifikasi oleh manager.
+ */
+export function isVerifiedTherapist(therapist: any): boolean {
+  const status = String(therapist?.status ?? "").trim().toLowerCase();
+  return status === "terverifikasi" || status === "verified";
+}
+
 export async function getTherapists(section?: string) {
   try {
     const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
