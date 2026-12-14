@@ -280,10 +280,10 @@ export default function DashboardOwnerPage() {
 
         const filteredCategories = Array.isArray(d.patient_categories)
           ? d.patient_categories.filter((c: any) => {
-              const type = String(c.type ?? "").toLowerCase().trim();
-              const typeKey = String(c.type_key ?? "").toLowerCase().trim();
-              return !type.includes("umum") && !typeKey.includes("umum");
-            })
+            const type = String(c.type ?? "").toLowerCase().trim();
+            const typeKey = String(c.type_key ?? "").toLowerCase().trim();
+            return !type.includes("umum") && !typeKey.includes("umum");
+          })
           : [];
 
         if (filteredCategories.length > 0) {
@@ -305,6 +305,7 @@ export default function DashboardOwnerPage() {
                 percentage,
                 count,
                 color: defaultPalette[idx % defaultPalette.length],
+
                 slicePercentage:
                   totalCount > 0
                     ? percentage

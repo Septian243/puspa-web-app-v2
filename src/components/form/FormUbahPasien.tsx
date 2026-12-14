@@ -137,7 +137,7 @@ export default function FormUbahPasien({
       child_birth_date: toLocalISODate(initialData.child_birth_date),
       child_age: initialData.child_age || "",
       child_religion: initialData.child_religion || "",
-      child_gender: initialData.child_gender || "",
+      child_gender: (initialData.child_gender || "").toLowerCase(),
       child_school: initialData.child_school || "",
       child_address: initialData.child_address || "",
       child_complaint: initialData.child_complaint || "",
@@ -290,8 +290,8 @@ export default function FormUbahPasien({
                   <label className={labelClass}>Jenis Kelamin</label>
                   <select name="child_gender" value={formData.child_gender} onChange={handleChange} className={inputClass}>
                     <option value="">Pilih Jenis Kelamin</option>
-                    <option value="Laki-Laki">Laki-Laki</option>
-                    <option value="Perempuan">Perempuan</option>
+                    <option value="laki-laki">Laki-Laki</option>
+                    <option value="perempuan">Perempuan</option>
                   </select>
                 </div>
                 <div>
