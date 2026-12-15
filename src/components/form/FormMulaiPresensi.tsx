@@ -91,18 +91,30 @@ const statusButtonStyles: Record<
     },
 };
 
+function normalizeTherapySection(value?: string): string {
+    const normalized = String(value || "").trim().toLowerCase();
+    if (!normalized) return "";
+    if (normalized.includes("okupasi")) return "okupasi";
+    if (normalized.includes("wicara")) return "wicara";
+    if (normalized.includes("fisio")) return "fisio";
+    if (normalized.includes("paedagog") || normalized.includes("plb")) return "paedagog";
+    return normalized;
+}
+
 function TerapisSelect({
     value,
     onChange,
     hasError,
     modalRef,
     options = [],
+    isLoading = false,
 }: {
     value: string;
     onChange: (value: string, id?: string) => void;
     hasError: boolean;
     modalRef: { current: HTMLDivElement | null };
     options?: { id: string; name: string }[];
+    isLoading?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -174,7 +186,7 @@ function TerapisSelect({
                     ref={inputRef}
                     type="text"
                     value={open ? search : value}
-                    placeholder="Pilih terapis"
+                    placeholder={isLoading ? "Memuat terapis..." : "Pilih terapis"}
                     onFocus={() => {
                         setOpen(true);
                         setSearch("");
@@ -222,24 +234,30 @@ function TerapisSelect({
                     className="fixed z-[80] overflow-y-auto bg-white border border-gray-100 rounded-xl shadow-[0_10px_25px_rgba(0,0,0,0.12)]"
                 >
                     <div className="p-1.5" role="listbox">
-                        {filteredOptions.map((option, index) => (
-                            <button
-                                key={`${option.id || option.name}-${index}`}
-                                type="button"
-                                role="option"
-                                aria-selected={value === option.name}
-                                onClick={() => {
-                                    onChange(option.name, option.id);
-                                    setSearch("");
-                                    setOpen(false);
-                                }}
-                                className={`w-full rounded-lg px-3 py-2.5 text-left text-xs transition-colors cursor-pointer ${highlightedIndex === index ? "bg-teal-50" : "hover:bg-gray-50"} ${value === option.name ? "font-semibold text-[#1E5C58]" : "text-gray-700"}`}
-                            >
-                                {option.name}
-                            </button>
-                        ))}
-                        {filteredOptions.length === 0 && (
-                            <p className="px-3 py-3 text-xs text-gray-400">Terapis tidak ditemukan.</p>
+                        {isLoading ? (
+                            <p className="px-3 py-3 text-xs text-gray-400">Memuat daftar terapis...</p>
+                        ) : (
+                            <>
+                                {filteredOptions.map((option, index) => (
+                                    <button
+                                        key={`${option.id || option.name}-${index}`}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={value === option.name}
+                                        onClick={() => {
+                                            onChange(option.name, option.id);
+                                            setSearch("");
+                                            setOpen(false);
+                                        }}
+                                        className={`w-full rounded-lg px-3 py-2.5 text-left text-xs transition-colors cursor-pointer ${highlightedIndex === index ? "bg-teal-50" : "hover:bg-gray-50"} ${value === option.name ? "font-semibold text-[#1E5C58]" : "text-gray-700"}`}
+                                    >
+                                        {option.name}
+                                    </button>
+                                ))}
+                                {filteredOptions.length === 0 && (
+                                    <p className="px-3 py-3 text-xs text-gray-400">Terapis tidak ditemukan.</p>
+                                )}
+                            </>
                         )}
                     </div>
                 </div>
@@ -269,7 +287,7 @@ export default function FormCatatKehadiran({
     onSaveAction: (payload: PresensiManualPayload) => Promise<any> | void;
     initialValues?: PresensiManualInitialValues;
     mode?: "create" | "edit";
-    therapistsList?: { id: string; name: string }[];
+    therapistsList?: { id: string; name: string; section?: string }[];
     allowReschedule?: boolean;
 }) {
     const [status, setStatus] = useState<StatusKehadiran | null>(null);
@@ -284,29 +302,75 @@ export default function FormCatatKehadiran({
     const [pendingPayload, setPendingPayload] = useState<PresensiManualPayload | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [sectionTherapists, setSectionTherapists] = useState<{ id: string; name: string }[]>([]);
+    const [isLoadingTherapists, setIsLoadingTherapists] = useState(false);
     const modalRef = useRef<HTMLDivElement>(null);
 
     // Fetch therapists filtered by patient therapy type when modal opens
     useEffect(() => {
-        if (open && target?.therapyType) {
-            getTherapists(target.therapyType).then((res) => {
-                if (Array.isArray(res) && res.length > 0) {
-                    setSectionTherapists(
-                        res.filter((t: any) => {
-                            const status = String(t.status ?? "").trim().toLowerCase();
-                            return status === "terverifikasi" || status === "verified";
-                        }).map((t: any) => ({
-                            id: String(t.therapist_id ?? t.id ?? ""),
-                            name: t.therapist_name || t.name || "",
-                        }))
-                    );
-                } else {
-                    setSectionTherapists(therapistsList);
-                }
-            });
-        } else {
-            setSectionTherapists(therapistsList);
+        let isCancelled = false;
+
+        if (!open) {
+            setSectionTherapists([]);
+            setIsLoadingTherapists(false);
+            return;
         }
+
+        if (target?.therapyType) {
+            const targetSection = normalizeTherapySection(target.therapyType);
+            const localFiltered = therapistsList
+                .filter((t) => t.section && normalizeTherapySection(t.section) === targetSection)
+                .map(({ id, name }) => ({ id, name }));
+
+            if (localFiltered.length > 0) {
+                setSectionTherapists(localFiltered);
+                setIsLoadingTherapists(false);
+            } else {
+                setSectionTherapists([]);
+                setIsLoadingTherapists(true);
+            }
+
+            getTherapists(targetSection || target.therapyType)
+                .then((res) => {
+                    if (isCancelled) return;
+                    if (Array.isArray(res)) {
+                        const filtered = res
+                            .filter((t: any) => {
+                                const status = String(t.status ?? "").trim().toLowerCase();
+                                const isVerified = status === "terverifikasi" || status === "verified";
+                                if (!isVerified) return false;
+                                const rawSec = t.therapist_section || t.section;
+                                if (rawSec && targetSection) {
+                                    return normalizeTherapySection(rawSec) === targetSection;
+                                }
+                                return true;
+                            })
+                            .map((t: any) => ({
+                                id: String(t.therapist_id ?? t.id ?? ""),
+                                name: t.therapist_name || t.name || "",
+                            }));
+                        setSectionTherapists(filtered);
+                    } else {
+                        setSectionTherapists(localFiltered);
+                    }
+                })
+                .catch(() => {
+                    if (!isCancelled) {
+                        setSectionTherapists(localFiltered);
+                    }
+                })
+                .finally(() => {
+                    if (!isCancelled) {
+                        setIsLoadingTherapists(false);
+                    }
+                });
+        } else {
+            setSectionTherapists(therapistsList.map(({ id, name }) => ({ id, name })));
+            setIsLoadingTherapists(false);
+        }
+
+        return () => {
+            isCancelled = true;
+        };
     }, [open, target?.therapyType, therapistsList]);
 
     // Reset form setiap kali modal dibuka untuk target baru
@@ -588,7 +652,8 @@ export default function FormCatatKehadiran({
                                                                 }}
                                                                 hasError={Boolean(errors.terapisBaru)}
                                                                 modalRef={modalRef}
-                                                                options={target?.therapyType ? sectionTherapists : therapistsList}
+                                                                options={sectionTherapists}
+                                                                isLoading={isLoadingTherapists}
                                                             />
                                                             {errors.terapisBaru && (
                                                                 <p className="text-[10px] text-red-500 font-medium">

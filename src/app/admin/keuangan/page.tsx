@@ -1883,6 +1883,7 @@ function BuatTagihanForm({
   // Jadwal & Kalkulasi Otomatis Sesi Terapi
   const [childSchedules, setChildSchedules] = useState<ScheduleItem[]>([]);
   const [scheduleDetails, setScheduleDetails] = useState<Record<string, ScheduleDetailItem>>({});
+  const [loadedSchedulesChildId, setLoadedSchedulesChildId] = useState<string>("");
   const [autoFilledFromSchedule, setAutoFilledFromSchedule] = useState(false);
   const [noSessionsInPeriod, setNoSessionsInPeriod] = useState(false);
   const lastAutoAppliedKey = useRef<string>("");
@@ -1934,6 +1935,7 @@ function BuatTagihanForm({
     // 3. Reset Jadwal Anak
     setChildSchedules([]);
     setScheduleDetails({});
+    setLoadedSchedulesChildId("");
 
     // 4. Reset Terapi & Jumlah Sesi ke setelan awal (1 baris kosong)
     resetTerapiToDefault();
@@ -1956,7 +1958,12 @@ function BuatTagihanForm({
     detailsMapOverride?: Record<string, ScheduleDetailItem>
   ) => {
     if (!schedules || schedules.length === 0) {
-      setAutoFilledFromSchedule(false);
+      if (existingRows.length === 0) {
+        resetTerapiToDefault();
+        setNoSessionsInPeriod(true);
+      } else {
+        setAutoFilledFromSchedule(false);
+      }
       return;
     }
 
@@ -1998,20 +2005,10 @@ function BuatTagihanForm({
       let schCount = 0;
       const detail = currentDetailsMap[sch.id];
 
-      const schStart = sch.period_start || targetRangeStart;
-      const schEnd = sch.period_end || targetRangeEnd;
-      const effStart = schStart > targetRangeStart ? schStart : targetRangeStart;
-      const effEnd = schEnd < targetRangeEnd ? schEnd : targetRangeEnd;
-
-      if (effStart > effEnd) return;
-
-      const hasFactualSessions =
-        detail?.sessions &&
-        Array.isArray(detail.sessions) &&
-        detail.sessions.length > 0;
-
-      if (hasFactualSessions) {
-        const inRange = detail.sessions!.filter((sess) => {
+      // Hitung murni dari sesi faktual (presensi/jadwal) pada rentang target;
+      // jika tidak ada sesi di bulan tersebut (termasuk sebelum period_end), tetap 0.
+      if (Array.isArray(detail?.sessions)) {
+        const inRange = detail.sessions.filter((sess) => {
           if (!sess.session_date) return false;
           if (
             (sess as any).reschedule_replacement ||
@@ -2021,17 +2018,9 @@ function BuatTagihanForm({
             return false;
           }
           const sessionDate = String(sess.session_date).slice(0, 10);
-          return sessionDate >= effStart && sessionDate <= effEnd;
+          return sessionDate >= targetRangeStart && sessionDate <= targetRangeEnd;
         });
         schCount = inRange.length;
-      } else {
-        if (sch.day_of_week) {
-          schCount = countDayOccurrences(sch.day_of_week, effStart, effEnd);
-        }
-
-        if (schCount === 0 && (!sch.day_of_week || sch.day_of_week < 1)) {
-          schCount = Number(sch.total_meetings) || 4;
-        }
       }
 
       grouped[jenis].totalSessions += schCount;
@@ -2060,27 +2049,39 @@ function BuatTagihanForm({
     }
   };
 
-  // Load schedules for the selected child and auto calculate sessions
+  // Effect 1: Fetch jadwal aktif & detail sesi milik anak yang dipilih
   useEffect(() => {
     if (!selectedChildId) {
       setChildSchedules([]);
+      setScheduleDetails({});
+      setLoadedSchedulesChildId("");
       setAutoFilledFromSchedule(false);
       lastAutoAppliedKey.current = "";
       resetTerapiToDefault();
       return;
     }
+
     let isMounted = true;
-    getSchedules({ status: "aktif", per_page: 200 })
+    setChildSchedules([]);
+    setScheduleDetails({});
+    setLoadedSchedulesChildId("");
+    lastAutoAppliedKey.current = "";
+
+    getSchedules({
+      status: "aktif",
+      per_page: 200,
+      ...(selectedAnakName ? { search: selectedAnakName } : {}),
+    })
       .then(async (res) => {
         if (!isMounted || !res?.items) return;
         const matched: ScheduleItem[] = res.items.filter(
           (s: ScheduleItem) =>
             s.child_id === selectedChildId ||
-            (selectedAnakName &&
+            (!s.child_id &&
+              selectedAnakName &&
               s.child_name?.toLowerCase().trim() ===
               selectedAnakName.toLowerCase().trim())
         );
-        setChildSchedules(matched);
 
         const detailsMap: Record<string, ScheduleDetailItem> = {};
         await Promise.all(
@@ -2094,24 +2095,10 @@ function BuatTagihanForm({
           })
         );
         if (!isMounted) return;
+
+        setChildSchedules(matched);
         setScheduleDetails(detailsMap);
-
-        const isTargetValid =
-          tipeTagihan === "Bulanan"
-            ? Boolean(periode)
-            : Boolean(tanggalMulai && tanggalSelesai);
-
-        if (!isTargetValid) {
-          resetTerapiToDefault();
-          return;
-        }
-
-        const targetVal = tipeTagihan === "Bulanan" ? periode : `${tanggalMulai}_${tanggalSelesai}`;
-        const autoKey = `${selectedChildId}_${tipeTagihan}_${targetVal}`;
-        if (matched.length > 0 && lastAutoAppliedKey.current !== autoKey) {
-          lastAutoAppliedKey.current = autoKey;
-          applySchedulesToRows(matched, tipeTagihan, undefined, undefined, undefined, undefined, detailsMap);
-        }
+        setLoadedSchedulesChildId(selectedChildId);
       })
       .catch((err) => {
         console.error("Gagal memuat jadwal anak:", err);
@@ -2120,14 +2107,19 @@ function BuatTagihanForm({
     return () => {
       isMounted = false;
     };
-  }, [selectedChildId, selectedAnakName, periode, tanggalMulai, tanggalSelesai, tipeTagihan]);
+  }, [selectedChildId, selectedAnakName]);
 
-  // Recalculate sessions when period or date range changes
+  // Effect 2: Hitung ulang sesi terapi setelah jadwal & detail sesi anak selesai dimuat
   useEffect(() => {
     if (!selectedChildId) {
       resetTerapiToDefault();
       return;
     }
+
+    if (loadedSchedulesChildId !== selectedChildId) {
+      return;
+    }
+
     const isTargetValid =
       tipeTagihan === "Bulanan"
         ? Boolean(periode)
@@ -2138,15 +2130,30 @@ function BuatTagihanForm({
       return;
     }
 
-    if (childSchedules.length === 0) return;
-
     const targetVal = tipeTagihan === "Bulanan" ? periode : `${tanggalMulai}_${tanggalSelesai}`;
     const autoKey = `${selectedChildId}_${tipeTagihan}_${targetVal}`;
     if (lastAutoAppliedKey.current !== autoKey) {
       lastAutoAppliedKey.current = autoKey;
-      applySchedulesToRows(childSchedules, tipeTagihan);
+      applySchedulesToRows(
+        childSchedules,
+        tipeTagihan,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        scheduleDetails
+      );
     }
-  }, [periode, tanggalMulai, tanggalSelesai, tipeTagihan, childSchedules, selectedChildId]);
+  }, [
+    periode,
+    tanggalMulai,
+    tanggalSelesai,
+    tipeTagihan,
+    selectedChildId,
+    loadedSchedulesChildId,
+    childSchedules,
+    scheduleDetails,
+  ]);
 
   // Pratinjau modal
   const [showPratinjau, setShowPratinjau] = useState(false);
@@ -2323,10 +2330,10 @@ function BuatTagihanForm({
                 </label>
                 <div
                   className={`relative flex items-center rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-all ${isLockedChild
-                      ? "border-gray-200 bg-gray-50 text-gray-700 cursor-not-allowed select-none"
-                      : errors.anak
-                        ? "!border-red-500 !ring-red-500/20 !bg-red-50"
-                        : "border-gray-200 bg-white focus-within:border-[#2B7A75] focus-within:ring-2 focus-within:ring-[#2B7A75]/20"
+                    ? "border-gray-200 bg-gray-50 text-gray-700 cursor-not-allowed select-none"
+                    : errors.anak
+                      ? "!border-red-500 !ring-red-500/20 !bg-red-50"
+                      : "border-gray-200 bg-white focus-within:border-[#2B7A75] focus-within:ring-2 focus-within:ring-[#2B7A75]/20"
                     }`}
                 >
                   <input
@@ -2734,8 +2741,8 @@ function BuatTagihanForm({
               disabled={isTerapiLocked}
               onClick={addTerapiRow}
               className={`inline-flex items-center gap-1.5 px-4 py-2 border border-dashed rounded-xl text-sm font-semibold transition-colors mt-1 ${isTerapiLocked
-                  ? "border-gray-300 text-gray-400 bg-gray-100 cursor-not-allowed opacity-70"
-                  : "cursor-pointer border-[#2B7A75] text-[#2B7A75] hover:bg-teal-50"
+                ? "border-gray-300 text-gray-400 bg-gray-100 cursor-not-allowed opacity-70"
+                : "cursor-pointer border-[#2B7A75] text-[#2B7A75] hover:bg-teal-50"
                 }`}
             >
               <Plus size={15} />

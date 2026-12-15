@@ -183,39 +183,31 @@ export function getAdminComputedStatus(admin: any): {
     .filter(Boolean)
     .map((x) => String(x).toLowerCase().trim());
 
-  // 1. Cek apakah pernah disetujui (Terverifikasi)
+  let storedRole: string | undefined;
   for (const id of identifiers) {
-    if (verifiedRecord[id]) {
-      return {
-        status: "Terverifikasi",
-        isVerifiedOrRejected: true,
-        role: verifiedRecord[id].role || extractRoleFromAdmin(admin),
-      };
+    if (verifiedRecord[id]?.role) {
+      storedRole = verifiedRecord[id].role;
+      break;
     }
   }
 
-  // 2. Cek apakah pernah ditolak (Ditolak)
-  for (const id of identifiers) {
-    if (rejectedRecord[id]) {
-      return {
-        status: "Ditolak",
-        isVerifiedOrRejected: true,
-      };
-    }
-  }
-
-  // 3. Cek apakah ada di daftar unverified
-  for (const id of identifiers) {
-    if (unverifiedList.includes(id)) {
-      return {
-        status: "Tidak Terverifikasi",
-        isVerifiedOrRejected: false,
-      };
-    }
-  }
-
-  // 4. Cek status mentah dari API backend
+  // 1. Prioritaskan status asli dari API backend sebagai sumber kebenaran utama
   const rawStatus = String(admin.status || "").toLowerCase().trim();
+  if (rawStatus === "terverifikasi" || rawStatus === "verified" || rawStatus === "aktif") {
+    return {
+      status: "Terverifikasi",
+      isVerifiedOrRejected: true,
+      role: extractRoleFromAdmin(admin) || storedRole,
+    };
+  }
+
+  if (rawStatus === "ditolak" || rawStatus === "rejected") {
+    return {
+      status: "Ditolak",
+      isVerifiedOrRejected: true,
+    };
+  }
+
   if (
     rawStatus === "tidak terverifikasi" ||
     rawStatus === "belum terverifikasi" ||
@@ -230,18 +222,40 @@ export function getAdminComputedStatus(admin: any): {
     };
   }
 
-  if (rawStatus === "ditolak" || rawStatus === "rejected") {
-    return {
-      status: "Ditolak",
-      isVerifiedOrRejected: true,
-    };
+  // 2. Fallback ke localStorage hanya jika status dari API backend kosong/tidak tersedia
+  for (const id of identifiers) {
+    if (verifiedRecord[id]) {
+      return {
+        status: "Terverifikasi",
+        isVerifiedOrRejected: true,
+        role: extractRoleFromAdmin(admin) || verifiedRecord[id].role,
+      };
+    }
+  }
+
+  for (const id of identifiers) {
+    if (rejectedRecord[id]) {
+      return {
+        status: "Ditolak",
+        isVerifiedOrRejected: true,
+      };
+    }
+  }
+
+  for (const id of identifiers) {
+    if (unverifiedList.includes(id)) {
+      return {
+        status: "Tidak Terverifikasi",
+        isVerifiedOrRejected: false,
+      };
+    }
   }
 
   // Default untuk akun sistem / superadmin lama
   return {
     status: "Terverifikasi",
     isVerifiedOrRejected: true,
-    role: extractRoleFromAdmin(admin),
+    role: extractRoleFromAdmin(admin) || storedRole,
   };
 }
 

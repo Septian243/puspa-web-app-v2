@@ -2030,6 +2030,7 @@ function PresensiContent() {
         }).map((t: any) => ({
           id: t.therapist_id ?? t.id,
           name: t.therapist_name,
+          section: t.therapist_section || t.section || "",
         }));
       }
       return [];
