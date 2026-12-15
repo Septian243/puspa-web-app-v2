@@ -2357,6 +2357,7 @@ function PresensiContent() {
       queryClient.invalidateQueries({ queryKey: queryKeys.presensi.all });
     },
     onError: (err: any) => {
+      console.log(err, "<<<<<<<<<<<<<<")
       handleApiError(err, "Gagal menyimpan presensi");
     },
   });

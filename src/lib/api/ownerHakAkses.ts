@@ -166,6 +166,21 @@ export async function deleteAdminRole(roleId: string) {
 }
 
 /**
+ * Mengambil daftar user dari endpoint /owner/admin-roles/{roleId}/users tanpa fallback lokal
+ */
+export async function getAdminRoleUsersFromApi(roleId: string): Promise<AdminUserInRole[]> {
+  try {
+    const response = await axiosInstance.get(`/owner/admin-roles/${roleId}/users`);
+    if (response.data?.success && Array.isArray(response.data.data)) {
+      return response.data.data as AdminUserInRole[];
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Mengambil daftar staf/pengguna admin yang terlibat dalam jenis admin tertentu
  */
 export async function getAdminRoleUsers(roleId: string, roleName?: string) {

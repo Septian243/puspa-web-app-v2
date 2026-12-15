@@ -5,6 +5,7 @@ import { getTherapists } from "@/lib/api/jadwal_terapi";
 
 export interface Jadwal {
   observation_id: number;
+  child_id?: string | null;
   nama: string;
   usia: string;
   jenisKelamin: string;
@@ -167,12 +168,61 @@ export async function getObservations(
 
     if (date) params.date = date;   // ⬅ hanya kirim kalau ada
 
-    const res = await api.get(endpoint, {
-      params,
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const role =
+      typeof window !== "undefined"
+        ? (localStorage.getItem("role") || "").toLowerCase().trim()
+        : "";
+    const canFetchChildren =
+      typeof window !== "undefined" &&
+      !["terapis", "orangtua", "user", "sekolah"].includes(role);
 
-    const list = res.data?.data || [];
+    const [res, childrenRes] = await Promise.all([
+      api.get(endpoint, {
+        params,
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+      canFetchChildren
+        ? api
+            .get("/children", {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    const rawList = res.data?.data || [];
+    const activeChildren: any[] | null = Array.isArray(childrenRes?.data?.data)
+      ? childrenRes.data.data
+      : null;
+
+    const normalizeName = (val: unknown) =>
+      String(val ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+    const list = activeChildren
+      ? (() => {
+          const activeChildIds = new Set(
+            activeChildren
+              .map((c: any) => (c?.child_id != null ? String(c.child_id) : ""))
+              .filter(Boolean)
+          );
+          const activeChildNames = new Set(
+            activeChildren
+              .map((c: any) => normalizeName(c?.child_name))
+              .filter(Boolean)
+          );
+
+          return rawList.filter((item: any) => {
+            const obsChildId =
+              item?.child_id ?? item?.child?.child_id ?? item?.child?.id ?? null;
+            if (obsChildId != null && String(obsChildId).trim() !== "") {
+              return activeChildIds.has(String(obsChildId));
+            }
+            const obsChildName = normalizeName(item?.child_name);
+            if (!obsChildName) return false;
+            return activeChildNames.has(obsChildName);
+          });
+        })()
+      : rawList;
 
     return list.map((item: any) => {
       const isPending = status === "pending";
@@ -235,6 +285,7 @@ export async function getObservations(
 
       return {
         observation_id: item.observation_id,
+        child_id: item.child_id ?? item.child?.child_id ?? item.child?.id ?? null,
         nama: item.child_name,
         usia: isPending ? item.child_age : "-",
         jenisKelamin: isPending ? item.child_gender : "-",

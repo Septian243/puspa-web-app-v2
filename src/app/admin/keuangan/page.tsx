@@ -2955,7 +2955,32 @@ export default function KeuanganPage() {
     totalPages: number;
     total: number;
   }>>({});
+  const summaryCacheRef = useRef<Record<string, { belumDibayar: number; lunas: number }>>({});
+  const [filteredTotals, setFilteredTotals] = useState<{ belumDibayar: number; lunas: number }>({
+    belumDibayar: 0,
+    lunas: 0,
+  });
   const ITEMS_PER_PAGE = 10;
+
+  const clearInvoiceCaches = () => {
+    cacheRef.current = {};
+    summaryCacheRef.current = {};
+  };
+
+  const computeInvoiceTotals = (list: Array<{ status?: string; total?: number; total_amount?: number | string }>) => {
+    let belumDibayar = 0;
+    let lunas = 0;
+    for (const inv of list) {
+      const amount = Number(inv.total ?? inv.total_amount ?? 0) || 0;
+      const normStatus = String(inv.status || "").toUpperCase().trim();
+      if (normStatus === "BELUM DIBAYAR") {
+        belumDibayar += amount;
+      } else {
+        lunas += amount;
+      }
+    }
+    return { belumDibayar, lunas };
+  };
 
   // Debounce search input (300ms) to avoid server bombardment and race conditions
   useEffect(() => {
@@ -2985,7 +3010,7 @@ export default function KeuanganPage() {
         await createInvoice(invData);
         showSuccessToast("Tagihan berhasil dibuat!", "Berhasil");
       }
-      cacheRef.current = {};
+      clearInvoiceCaches();
       await fetchInvoicesData(currentPage, debouncedSearch, activeTab, true);
       handleBack();
     } catch (e: any) {
@@ -3000,7 +3025,7 @@ export default function KeuanganPage() {
     try {
       await deleteInvoice(invoiceId);
       showSuccessToast("Invoice berhasil dihapus", "Berhasil");
-      cacheRef.current = {};
+      clearInvoiceCaches();
       fetchInvoicesData(currentPage, debouncedSearch, activeTab, true);
     } catch (e: any) {
       showErrorToast(e.message || "Gagal menghapus invoice", "Error");
@@ -3026,14 +3051,16 @@ export default function KeuanganPage() {
     forceRefresh = false
   ) => {
     const requestId = ++activeRequestIdRef.current;
-    const cacheKey = `${targetTab}_${targetSearch}_${tipe}_${tahun}_${bulan}_${targetPage}`;
+    const filterKey = `${targetTab}_${targetSearch}_${tipe}_${tahun}_${bulan}`;
+    const cacheKey = `${filterKey}_${targetPage}`;
 
-    if (!forceRefresh && cacheRef.current[cacheKey]) {
+    if (!forceRefresh && cacheRef.current[cacheKey] && summaryCacheRef.current[filterKey]) {
       const cached = cacheRef.current[cacheKey];
       setInvoices(cached.invoices);
       if (cached.summary) setSummary(cached.summary);
       setBackendTotalPages(cached.totalPages);
       setTotalData(cached.total);
+      setFilteredTotals(summaryCacheRef.current[filterKey]);
       setIsLoadingInvoices(false);
       return;
     }
@@ -3108,6 +3135,55 @@ export default function KeuanganPage() {
             totalPages,
             total,
           };
+
+          // Hitung total Belum Dibayar & Lunas dari seluruh data tabel sesuai tab & filter aktif
+          if (totalPages <= 1) {
+            const totals = computeInvoiceTotals(mapped);
+            summaryCacheRef.current[filterKey] = totals;
+            setFilteredTotals(totals);
+          } else if (!forceRefresh && summaryCacheRef.current[filterKey]) {
+            setFilteredTotals(summaryCacheRef.current[filterKey]);
+          } else {
+            const firstAllRes = await getInvoices({
+              status_tab: targetTab,
+              tipe,
+              tahun,
+              bulan,
+              search: targetSearch,
+              page: 1,
+              per_page: Math.max(total, 1000),
+            });
+            if (activeRequestIdRef.current !== requestId) return;
+
+            let allRaw: any[] = firstAllRes?.invoices?.data || [];
+            const allLastPage = firstAllRes?.invoices?.last_page || 1;
+            if (allLastPage > 1) {
+              const pagePromises = [];
+              for (let p = 2; p <= allLastPage; p++) {
+                pagePromises.push(
+                  getInvoices({
+                    status_tab: targetTab,
+                    tipe,
+                    tahun,
+                    bulan,
+                    search: targetSearch,
+                    page: p,
+                    per_page: firstAllRes?.invoices?.per_page || ITEMS_PER_PAGE,
+                  })
+                );
+              }
+              const restPages = await Promise.all(pagePromises);
+              if (activeRequestIdRef.current !== requestId) return;
+              for (const r of restPages) {
+                if (Array.isArray(r?.invoices?.data)) {
+                  allRaw = allRaw.concat(r.invoices.data);
+                }
+              }
+            }
+            const totals = computeInvoiceTotals(allRaw);
+            summaryCacheRef.current[filterKey] = totals;
+            setFilteredTotals(totals);
+          }
         }
       }
     } catch (err) {
@@ -3156,13 +3232,11 @@ export default function KeuanganPage() {
 
   const lunasInvoices = invoices.filter((i) => i.status === "LUNAS");
 
-  // Summary stats — jumlah tagihan, belum dibayar, lunas, dan total keseluruhan
+  // Summary stats — mengikuti seluruh data tabel di atasnya sesuai tab & filter aktif
   const jumlahTagihan = totalData;
-  const totalBelumDibayar = summary.total_belum_dibayar;
-  const totalLunas = invoices
-    .filter((i) => i.status === "LUNAS")
-    .reduce((sum, i) => sum + i.total, 0);
-  const grandTotal = totalBelumDibayar + totalLunas;
+  const totalBelumDibayar = filteredTotals.belumDibayar;
+  const totalLunas = filteredTotals.lunas;
+  const grandTotal = totalLunas;
 
   const handleExport = () => {
     const headers = ["No. invoice", "Tipe", "Anak", "Orang tua", "Periode", "Tanggal terbit", "Total tagihan", "Status"];
@@ -3688,7 +3762,7 @@ export default function KeuanganPage() {
             }
           }}
           onRefresh={() => {
-            cacheRef.current = {};
+            clearInvoiceCaches();
             fetchInvoicesData(currentPage, debouncedSearch, activeTab, true);
           }}
         />
@@ -3699,7 +3773,7 @@ export default function KeuanganPage() {
           invoice={catatBayarInvoice}
           onClose={() => setCatatBayarInvoice(null)}
           onRefresh={() => {
-            cacheRef.current = {};
+            clearInvoiceCaches();
             fetchInvoicesData(currentPage, debouncedSearch, activeTab, true);
           }}
         />

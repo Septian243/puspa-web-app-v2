@@ -7,10 +7,10 @@ import {
   Calendar,
   X,
   Baby,
+  Phone,
   FileText,
   Activity,
   BriefcaseMedical,
-  Briefcase,
 } from "lucide-react";
 
 export default function FormDetailObservasi({
@@ -23,6 +23,26 @@ export default function FormDetailObservasi({
   pasien: any | null;
 }) {
   if (!open || !pasien) return null;
+
+  const therapistName =
+    pasien.therapist_name ||
+    pasien.observer_name ||
+    pasien.nama_terapis ||
+    (typeof pasien.observer === "string" && pasien.observer !== "-"
+      ? pasien.observer
+      : null) ||
+    (typeof pasien.therapist === "string" && pasien.therapist !== "-"
+      ? pasien.therapist
+      : null) ||
+    pasien.therapist?.therapist_name ||
+    pasien.therapist?.name ||
+    pasien.observer?.therapist_name ||
+    pasien.observer?.name ||
+    "-";
+
+  const serviceText = Array.isArray(pasien.child_service_choice)
+    ? pasien.child_service_choice.join(", ")
+    : pasien.child_service_choice || "";
 
   return (
     <AnimatePresence>
@@ -60,7 +80,7 @@ export default function FormDetailObservasi({
                 <FileText className="w-8 h-8" />
               </div>
               <div>
-                <h2 className="text-xl font-bold">Detail Jadwal Observasi</h2>
+                <h2 className="text-xl font-bold">Rincian Data Observasi</h2>
                 <div className="text-sm font-medium text-white/80 flex items-center gap-2 mt-1">
                   <Calendar className="w-3.5 h-3.5" />
                   {pasien.scheduled_date || "Belum Terjadwal"} &bull;{" "}
@@ -72,123 +92,131 @@ export default function FormDetailObservasi({
 
           {/* Content */}
           <div className="p-6 overflow-y-auto scrollable-body space-y-6">
-            {/* Anak */}
-            <div className="flex items-start gap-3 bg-[#F4F9F8] p-4 rounded-2xl border border-teal-50">
-              <Baby className="w-5 h-5 text-[#2B7A75] shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <h3 className="text-xs font-bold text-[#1E5C58] uppercase tracking-wider mb-2">
-                  Informasi Pasien Anak
-                </h3>
-                <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">
-                  <div>
-                    <span className="text-gray-500 text-xs block">
-                      Nama Lengkap
-                    </span>
-                    <span className="font-bold text-gray-800">
-                      {pasien.child_name || "-"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500 text-xs block">
-                      Jenis Kelamin
-                    </span>
-                    <span className="font-bold text-gray-800 capitalize">
-                      {pasien.child_gender || "-"}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500 text-xs block">Usia</span>
-                    <span className="font-bold text-gray-800">
-                      {pasien.child_age || "-"} Tahun
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-gray-500 text-xs block">
-                      Tanggal Lahir
-                    </span>
-                    <span className="font-bold text-gray-800">
-                      {pasien.child_birth_date || "-"}
-                    </span>
-                  </div>
-                  <div className="col-span-2">
-                    <span className="text-gray-500 text-xs block">
-                      Asal Sekolah
-                    </span>
-                    <span className="font-bold text-gray-800">
-                      {pasien.child_school || "-"}
-                    </span>
-                  </div>
-                  <div className="col-span-2">
-                    <span className="text-gray-500 text-xs block">Alamat</span>
-                    <span className="font-bold text-gray-800">
-                      {pasien.child_address || "-"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Orangtua & Admin */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-start gap-3 bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-                <User className="w-5 h-5 text-gray-400 shrink-0 mt-0.5" />
+              {/* Anak */}
+              <div className="col-span-1 md:col-span-2 flex items-start gap-3 bg-[#F4F9F8] p-4 rounded-2xl border border-teal-50">
+                <Baby className="w-5 h-5 text-[#2B7A75] shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
-                    Orangtua / Wali
+                  <h3 className="text-xs font-bold text-[#1E5C58] uppercase tracking-wider mb-2">
+                    Informasi Pasien Anak
                   </h3>
-                  <div className="space-y-2 text-sm">
+                  <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">
                     <div>
-                      <span className="text-gray-400 text-xs block">
-                        Nama Pendaftar
+                      <span className="text-gray-500 text-xs block">
+                        Nama Lengkap
                       </span>
                       <span className="font-bold text-gray-800">
-                        {pasien.parent_name || "-"}
-                        <span className="ml-2 text-[10px] bg-gray-100 px-2 py-0.5 rounded-full capitalize">
-                          {pasien.parent_type || "-"}
-                        </span>
+                        {pasien.child_name || "-"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-400 text-xs block">
-                        Nomor WhatsApp
+                      <span className="text-gray-500 text-xs block">
+                        Jenis Kelamin
                       </span>
-                      <span className="font-bold text-gray-800">
-                        {pasien.parent_phone || "-"}
+                      <span className="font-bold text-gray-800 capitalize">
+                        {pasien.child_gender || "-"}
                       </span>
                     </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-                <Briefcase className="w-5 h-5 text-gray-400 shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
-                    Ditangani Oleh
-                  </h3>
-                  <div className="space-y-2 text-sm">
                     <div>
-                      <span className="text-gray-400 text-xs block">
-                        Terapis Observasi
+                      <span className="text-gray-500 text-xs block">Usia</span>
+                      <span className="font-bold text-gray-800">
+                        {pasien.child_age || "-"}
                       </span>
-                      <span className="font-bold text-[#1E5C58]">
-                        {pasien.therapist_name ||
-                          pasien.observer_name ||
-                          pasien.nama_terapis ||
-                          (typeof pasien.observer === "string" && pasien.observer !== "-" ? pasien.observer : null) ||
-                          (typeof pasien.therapist === "string" && pasien.therapist !== "-" ? pasien.therapist : null) ||
-                          pasien.therapist?.therapist_name ||
-                          pasien.therapist?.name ||
-                          pasien.observer?.therapist_name ||
-                          pasien.observer?.name ||
+                    </div>
+                    <div>
+                      <span className="text-gray-500 text-xs block">
+                        Tanggal Lahir
+                      </span>
+                      <span className="font-bold text-gray-800">
+                        {pasien.child_birth_date ||
+                          pasien.child_birth_place_date ||
                           "-"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-gray-400 text-xs block">
-                        Administrator
+                      <span className="text-gray-500 text-xs block">
+                        Asal Sekolah
                       </span>
                       <span className="font-bold text-gray-800">
+                        {pasien.child_school || "-"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-500 text-xs block">Alamat</span>
+                      <span className="font-bold text-gray-800">
+                        {pasien.child_address || "-"}
+                      </span>
+                    </div>
+                    {serviceText && (
+                      <div className="col-span-2 mt-2 pt-2 border-t border-teal-100">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-[#E6F3F0] text-[#1E5C58]">
+                          Layanan Diajukan: {serviceText}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Orangtua / Wali */}
+              <div className="flex flex-col gap-4">
+                <div className="flex items-start gap-3 bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex-1">
+                  <User className="w-5 h-5 text-gray-400 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                      Orangtua / Wali
+                    </h3>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between items-center bg-gray-50 p-2 border border-gray-100 rounded-lg">
+                        <span className="font-bold text-gray-800 text-sm">
+                          {pasien.parent_name || pasien.guardian_name || "-"}
+                        </span>
+                        <span className="text-xs font-bold text-gray-500 px-2 bg-white rounded shadow-sm border border-gray-100">
+                          {pasien.parent_type || "Wali"}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 mt-2">
+                        <Activity className="w-3.5 h-3.5 text-gray-400" />
+                        <span className="text-gray-600 font-medium">
+                          Hubungan:{" "}
+                          <span className="font-bold text-gray-800">
+                            {pasien.relationship || "-"}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Phone className="w-3.5 h-3.5 text-gray-400" />
+                        <span className="text-gray-600 font-bold">
+                          {pasien.parent_phone || pasien.guardian_phone || "-"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tim Penanganan Observasi */}
+              <div className="flex items-start gap-3 bg-indigo-50/50 p-4 rounded-2xl border border-indigo-50 shadow-sm">
+                <BriefcaseMedical className="w-5 h-5 text-[#5F52BF] shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <h3 className="text-xs font-bold text-[#5F52BF] uppercase tracking-wider mb-2">
+                    Tim Penanganan Observasi
+                  </h3>
+                  <div className="space-y-3 text-sm">
+                    <div>
+                      <span className="text-indigo-400 text-xs block">
+                        Terapis Observasi
+                      </span>
+                      <span className="font-bold text-[#36315B]">
+                        {therapistName}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-indigo-400 text-xs block">
+                        Administrator Bertugas
+                      </span>
+                      <span className="font-bold text-[#36315B]">
                         {pasien.admin_name || pasien.administrator || "-"}
                       </span>
                     </div>
@@ -197,55 +225,27 @@ export default function FormDetailObservasi({
               </div>
             </div>
 
-            {/* Keluhan & Layanan */}
-            <div className="space-y-3">
-              {(pasien.child_complaint || pasien.child_service_choice) && (
-                <div className="flex items-center gap-2 mb-1 border-b border-gray-100 pb-2 mt-2">
-                  <BriefcaseMedical className="w-4 h-4 text-[#2B7A75]" />
-                  <h3 className="font-bold text-[#1E5C58] text-[13px] uppercase tracking-wider">
-                    Rekam Layanan & Keluhan
-                  </h3>
-                </div>
-              )}
+            {pasien.child_complaint && (
+              <div className="bg-amber-50 rounded-2xl p-4 border border-amber-100 relative overflow-hidden">
+                <Activity className="absolute -right-4 -bottom-4 w-20 h-20 text-amber-500/10 pointer-events-none" />
+                <span className="text-xs font-bold text-amber-700/80 block mb-1">
+                  Rincian Keluhan Awal
+                </span>
+                <p className="text-sm text-amber-900 font-medium leading-relaxed">
+                  {pasien.child_complaint}
+                </p>
+              </div>
+            )}
+          </div>
 
-              {pasien.child_complaint && (
-                <div className="bg-amber-50 rounded-xl p-4 border border-amber-100 relative overflow-hidden">
-                  <Activity className="absolute -right-4 -bottom-4 w-20 h-20 text-amber-500/10 pointer-events-none" />
-                  <span className="text-xs font-bold text-amber-700/80 block mb-1">
-                    Rincian Keluhan Awal
-                  </span>
-                  <p className="text-sm text-amber-900 font-medium leading-relaxed">
-                    {pasien.child_complaint}
-                  </p>
-                </div>
-              )}
-
-              {pasien.child_service_choice && (
-                <div>
-                  <span className="text-xs font-bold text-gray-500 block mb-2">
-                    Layanan yang Diajukan
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {Array.isArray(pasien.child_service_choice) ? (
-                      pasien.child_service_choice.map(
-                        (service: string, i: number) => (
-                          <span
-                            key={i}
-                            className="bg-gray-100 border border-gray-200 text-gray-700 font-semibold px-3 py-1.5 rounded-lg text-xs"
-                          >
-                            {service}
-                          </span>
-                        ),
-                      )
-                    ) : (
-                      <span className="bg-gray-100 border border-gray-200 text-gray-700 font-semibold px-3 py-1.5 rounded-lg text-xs">
-                        {pasien.child_service_choice}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+          {/* Footer Button */}
+          <div className="p-5 border-t border-gray-100 bg-gray-50 shrink-0 text-right">
+            <button
+              onClick={onClose}
+              className="cursor-pointer px-5 py-2.5 rounded-xl text-sm font-bold bg-white border border-gray-200 text-gray-700 shadow-sm hover:bg-gray-50 transition-colors"
+            >
+              Tutup Rincian
+            </button>
           </div>
         </motion.div>
       </div>

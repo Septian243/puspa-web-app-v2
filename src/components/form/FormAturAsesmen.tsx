@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import { handleApiError } from "@/lib/api-error";
-import { getTherapists } from "@/lib/api/jadwal_terapi";
+import { getTherapists, isVerifiedTherapist } from "@/lib/api/jadwal_terapi";
 import {
   getObservationTherapistOptions,
   parseTherapistOptionsByBidang,
@@ -540,13 +540,13 @@ export default function FormAturAsesmen({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [options, setOptions] = useState<PetugasOption[]>(
-    petugasList && petugasList.length > 0 ? petugasList : []
+    petugasList !== undefined ? petugasList : []
   );
   const [isLoadingPetugas, setIsLoadingPetugas] = useState(false);
 
   // Keep options in sync if petugasList prop changes
   useEffect(() => {
-    if (petugasList && petugasList.length > 0) {
+    if (petugasList !== undefined) {
       setOptions(petugasList);
     }
   }, [petugasList]);
@@ -603,7 +603,7 @@ export default function FormAturAsesmen({
 
   // Fetch therapists once
   useEffect(() => {
-    if (petugasList && petugasList.length > 0) {
+    if (petugasList !== undefined) {
       setOptions(petugasList);
       setAllTherapists(petugasList);
       return;
@@ -614,8 +614,9 @@ export default function FormAturAsesmen({
       setIsLoadingPetugas(true);
       try {
         const res = await getTherapists();
-        if (isMounted && Array.isArray(res) && res.length > 0) {
+        if (isMounted && Array.isArray(res)) {
           const mapped: PetugasOption[] = res
+            .filter(isVerifiedTherapist)
             .map(
               (t: {
                 therapist_id?: string;
@@ -624,10 +625,12 @@ export default function FormAturAsesmen({
                 name?: string;
                 therapist_section?: string;
                 section?: string;
+                role?: string;
               }) => ({
                 id: t.therapist_id || t.id,
                 name: t.therapist_name || t.name || "",
                 section: t.therapist_section || t.section || "",
+                role: t.role || "",
               })
             )
             .filter((t: PetugasOption) => Boolean(t.name));
@@ -1148,7 +1151,7 @@ return (
                       ) : (
                         <div className="px-4 py-3 text-xs text-gray-400 text-center font-medium">
                           {options.length === 0
-                            ? "Tidak ada data petugas"
+                            ? "Tidak ada petugas terverifikasi"
                             : `Petugas "${searchTerm}" tidak ditemukan`}
                         </div>
                       )}
