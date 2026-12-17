@@ -25,6 +25,7 @@ import FormUbahTerapis from "@/components/form/FormUbahTerapis";
 import FormHapusTerapis from "@/components/form/FormHapusTerapis";
 import { handleApiError, showSuccessToast } from "@/lib/api-error";
 import { extractBackendErrors } from "@/lib/formUtils";
+import { useUserPermissions } from "@/hooks/useUserPermissions";
 
 import {
   getTerapis,
@@ -163,6 +164,11 @@ export default function DataTerapisPage() {
     }
     return "bg-amber-50 text-amber-700 border border-amber-100";
   };
+
+  const { hasPermission } = useUserPermissions();
+  const canCreateTerapis = hasPermission("add_therapist");
+  const canEditTerapis = hasPermission("edit_therapist");
+  const canDeleteTerapis = hasPermission("delete_therapist");
 
   const [search, setSearch] = useState("");
   const [terapisList, setTerapisList] = useState<Terapis[]>([]);
@@ -323,13 +329,15 @@ export default function DataTerapisPage() {
               />
             </div>
 
-            <button
-              onClick={() => setShowTambah(true)}
-              className="cursor-pointer flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#2B7A75] hover:bg-[#1E5C58] text-white font-semibold text-sm transition-all shadow-md shadow-teal-500/20 active:scale-95"
-            >
-              <Plus size={18} />
-              Tambah Terapis
-            </button>
+            {canCreateTerapis && (
+              <button
+                onClick={() => setShowTambah(true)}
+                className="cursor-pointer flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#2B7A75] hover:bg-[#1E5C58] text-white font-semibold text-sm transition-all shadow-md shadow-teal-500/20 active:scale-95"
+              >
+                <Plus size={18} />
+                Tambah Terapis
+              </button>
+            )}
           </div>
         </div>
 
@@ -453,26 +461,30 @@ export default function DataTerapisPage() {
                           >
                             <Eye size={18} strokeWidth={2.5} />
                           </button>
-                          <button
-                            onClick={() => {
-                              setSelectedTerapis(terapis);
-                              setShowUbah(true);
-                            }}
-                            className="cursor-pointer p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
-                            title="Ubah"
-                          >
-                            <Pencil size={18} strokeWidth={2.5} />
-                          </button>
-                          <button
-                            onClick={() => {
-                              setDeleteId(terapis.id);
-                              setShowHapus(true);
-                            }}
-                            className="cursor-pointer p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                            title="Hapus"
-                          >
-                            <Trash2 size={18} strokeWidth={2.5} />
-                          </button>
+                          {canEditTerapis && (
+                            <button
+                              onClick={() => {
+                                setSelectedTerapis(terapis);
+                                setShowUbah(true);
+                              }}
+                              className="cursor-pointer p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
+                              title="Ubah"
+                            >
+                              <Pencil size={18} strokeWidth={2.5} />
+                            </button>
+                          )}
+                          {canDeleteTerapis && (
+                            <button
+                              onClick={() => {
+                                setDeleteId(terapis.id);
+                                setShowHapus(true);
+                              }}
+                              className="cursor-pointer p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                              title="Hapus"
+                            >
+                              <Trash2 size={18} strokeWidth={2.5} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -563,26 +575,30 @@ export default function DataTerapisPage() {
                       >
                         <Eye size={15} strokeWidth={2.5} />
                       </button>
-                      <button
-                        onClick={() => {
-                          setSelectedTerapis(terapis);
-                          setShowUbah(true);
-                        }}
-                        className="cursor-pointer p-2 bg-white hover:bg-amber-50 border border-amber-100/60 text-amber-600 rounded-xl shadow-2xs active:scale-90 transition-all"
-                        title="Ubah"
-                      >
-                        <Pencil size={15} strokeWidth={2.5} />
-                      </button>
-                      <button
-                        onClick={() => {
-                          setDeleteId(terapis.id);
-                          setShowHapus(true);
-                        }}
-                        className="cursor-pointer p-2 bg-white hover:bg-red-50 border border-red-100/60 text-red-500 rounded-xl shadow-2xs active:scale-90 transition-all"
-                        title="Hapus"
-                      >
-                        <Trash2 size={15} strokeWidth={2.5} />
-                      </button>
+                      {canEditTerapis && (
+                        <button
+                          onClick={() => {
+                            setSelectedTerapis(terapis);
+                            setShowUbah(true);
+                          }}
+                          className="cursor-pointer p-2 bg-white hover:bg-amber-50 border border-amber-100/60 text-amber-600 rounded-xl shadow-2xs active:scale-90 transition-all"
+                          title="Ubah"
+                        >
+                          <Pencil size={15} strokeWidth={2.5} />
+                        </button>
+                      )}
+                      {canDeleteTerapis && (
+                        <button
+                          onClick={() => {
+                            setDeleteId(terapis.id);
+                            setShowHapus(true);
+                          }}
+                          className="cursor-pointer p-2 bg-white hover:bg-red-50 border border-red-100/60 text-red-500 rounded-xl shadow-2xs active:scale-90 transition-all"
+                          title="Hapus"
+                        >
+                          <Trash2 size={15} strokeWidth={2.5} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -148,12 +148,35 @@ export async function deleteSchool(id: string): Promise<void> {
   await api.delete(`/schools/${id}`);
 }
 
+export async function getSchoolOptions(search?: string): Promise<Sekolah[]> {
+  const params: Record<string, string> = {};
+  if (search && search.trim()) {
+    params.search = search.trim();
+  }
+
+  const res = await api.get("/schools/options", { params });
+  const rawData = res.data?.data ?? [];
+
+  return rawData.map((item: any) => ({
+    id: item.id,
+    nama: item.nama || item.school_name || "-",
+    school_name: item.school_name || item.nama || "-",
+    username: "-",
+    jenjang: item.jenjang || "-",
+    role: "Sekolah",
+    email: "-",
+    phone: "-",
+    alamat: "-",
+    status: "Terverifikasi",
+  }));
+}
+
 let cachedSchoolsList: Sekolah[] = [];
 
 export function getDaftarSekolah(): Sekolah[] {
   // Trigger background fetch if empty
   if (cachedSchoolsList.length === 0 && typeof window !== "undefined") {
-    getSchools().then((schools) => {
+    getSchoolOptions().then((schools) => {
       cachedSchoolsList = schools;
     }).catch((err) => {
       console.warn("Background fetch schools failed:", err);
@@ -164,7 +187,7 @@ export function getDaftarSekolah(): Sekolah[] {
 
 // Prefetch for instant dropdown availability
 if (typeof window !== "undefined") {
-  getSchools().then((s) => {
+  getSchoolOptions().then((s) => {
     cachedSchoolsList = s;
   }).catch(() => {});
 }

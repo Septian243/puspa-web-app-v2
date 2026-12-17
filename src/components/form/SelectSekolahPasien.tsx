@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Search, School, X, ChevronDown, Check, PenLine, Sparkles } from "lucide-react";
-import { getDaftarSekolah, getSchools, Sekolah } from "@/lib/api/data_sekolah";
+import { getDaftarSekolah, getSchoolOptions, Sekolah } from "@/lib/api/data_sekolah";
 
 interface SelectSekolahPasienProps {
   value: string;
@@ -35,7 +35,7 @@ export default function SelectSekolahPasien({
       setSchools(list);
     }
 
-    getSchools()
+    getSchoolOptions()
       .then((liveList) => {
         if (Array.isArray(liveList) && liveList.length > 0) {
           setSchools(liveList);
@@ -57,7 +57,7 @@ export default function SelectSekolahPasien({
 
   useEffect(() => {
     if (isOpen) {
-      getSchools().then((s) => setSchools(s)).catch(() => {});
+      getSchoolOptions().then((s) => setSchools(s)).catch(() => {});
     }
   }, [isOpen]);
 

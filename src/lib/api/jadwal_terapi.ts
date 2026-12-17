@@ -185,7 +185,7 @@ export async function getTherapists(section?: string) {
   try {
     const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
-    const res = await api.get("/therapists", {
+    const res = await api.get("/therapists/options", {
       params: section ? { section } : {},
       headers: {
         Authorization: `Bearer ${token}`,

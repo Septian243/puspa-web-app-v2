@@ -52,8 +52,14 @@ interface MenuSection {
 const ALL_LEAF_IDS = [
   "dashboard",
   "admin",
-  "terapis",
-  "sekolah",
+  "terapis_show",
+  "terapis_create",
+  "terapis_edit",
+  "terapis_delete",
+  "sekolah_show",
+  "sekolah_create",
+  "sekolah_edit",
+  "sekolah_delete",
   "pasien_anak",
   "observasi",
   "asesmen",
@@ -79,8 +85,30 @@ const MENU_SECTIONS: MenuSection[] = [
     section: "MANAJEMEN DATA",
     entries: [
       { type: "leaf", item: { id: "admin", label: "Admin" } },
-      { type: "leaf", item: { id: "terapis", label: "Terapis" } },
-      { type: "leaf", item: { id: "sekolah", label: "Sekolah" } },
+      {
+        type: "parent",
+        item: {
+          id: "terapis",
+          label: "Terapis",
+          childIds: ["terapis_show", "terapis_create", "terapis_edit", "terapis_delete"],
+        },
+      },
+      { type: "child", item: { id: "terapis_show", label: "Lihat (Show)" }, parentId: "terapis" },
+      { type: "child", item: { id: "terapis_create", label: "Tambah" }, parentId: "terapis" },
+      { type: "child", item: { id: "terapis_edit", label: "Ubah" }, parentId: "terapis" },
+      { type: "child", item: { id: "terapis_delete", label: "Hapus" }, parentId: "terapis" },
+      {
+        type: "parent",
+        item: {
+          id: "sekolah",
+          label: "Sekolah",
+          childIds: ["sekolah_show", "sekolah_create", "sekolah_edit", "sekolah_delete"],
+        },
+      },
+      { type: "child", item: { id: "sekolah_show", label: "Lihat (Show)" }, parentId: "sekolah" },
+      { type: "child", item: { id: "sekolah_create", label: "Tambah" }, parentId: "sekolah" },
+      { type: "child", item: { id: "sekolah_edit", label: "Ubah" }, parentId: "sekolah" },
+      { type: "child", item: { id: "sekolah_delete", label: "Hapus" }, parentId: "sekolah" },
       { type: "leaf", item: { id: "pasien_anak", label: "Pasien / Anak" } },
       {
         type: "parent",
@@ -281,8 +309,26 @@ export default function HakAksesPage() {
   /* ── toggle leaf */
   function toggleLeaf(id: string) {
     if (WAJIB_IDS.includes(id)) return; // wajib, tidak bisa di-toggle
+
+    const crudGroups: { showId: string; crudIds: string[] }[] = [
+      { showId: "terapis_show", crudIds: ["terapis_create", "terapis_edit", "terapis_delete"] },
+      { showId: "sekolah_show", crudIds: ["sekolah_create", "sekolah_edit", "sekolah_delete"] },
+    ];
+
     setEditCheckedIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      const isChecking = !prev.includes(id);
+      let next = isChecking ? [...prev, id] : prev.filter((x) => x !== id);
+
+      for (const group of crudGroups) {
+        if (!isChecking && id === group.showId) {
+          // Uncheck Lihat -> otomatis matikan Tambah/Ubah/Hapus
+          next = next.filter((x) => !group.crudIds.includes(x));
+        } else if (isChecking && group.crudIds.includes(id) && !next.includes(group.showId)) {
+          // Centang Tambah/Ubah/Hapus -> otomatis centang Lihat
+          next.push(group.showId);
+        }
+      }
+
       setIsDirty(true);
       return next;
     });

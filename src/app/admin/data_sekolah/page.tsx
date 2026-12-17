@@ -27,6 +27,7 @@ import FormDetailSekolah from "@/components/form/FormDetailSekolah";
 import FormHapusSekolah from "@/components/form/FormHapusSekolah";
 import { showSuccessToast, showErrorToast, handleApiError } from "@/lib/toast";
 import { extractBackendErrors } from "@/lib/formUtils";
+import { useUserPermissions } from "@/hooks/useUserPermissions";
 
 const SCHOOL_FIELD_MAP: Record<string, string> = {
   school_name: "nama",
@@ -35,6 +36,11 @@ const SCHOOL_FIELD_MAP: Record<string, string> = {
 };
 
 export default function DataSekolahPage() {
+  const { hasPermission } = useUserPermissions();
+  const canCreateSekolah = hasPermission("add_school");
+  const canEditSekolah = hasPermission("edit_school");
+  const canDeleteSekolah = hasPermission("delete_school");
+
   const [dataSekolah, setDataSekolah] = useState<Sekolah[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -225,14 +231,16 @@ export default function DataSekolahPage() {
             </div>
 
             {/* Tombol Tambah Sekolah */}
-            <button
-              onClick={() => setShowTambah(true)}
-              disabled={submitting}
-              className="cursor-pointer flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1E5C58] hover:bg-[#164340] text-white font-semibold text-sm transition-all shadow-md shadow-teal-900/10 active:scale-95 whitespace-nowrap disabled:opacity-50"
-            >
-              <Plus size={18} />
-              Tambah Sekolah
-            </button>
+            {canCreateSekolah && (
+              <button
+                onClick={() => setShowTambah(true)}
+                disabled={submitting}
+                className="cursor-pointer flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#1E5C58] hover:bg-[#164340] text-white font-semibold text-sm transition-all shadow-md shadow-teal-900/10 active:scale-95 whitespace-nowrap disabled:opacity-50"
+              >
+                <Plus size={18} />
+                Tambah Sekolah
+              </button>
+            )}
           </div>
         </div>
 
@@ -360,20 +368,24 @@ export default function DataSekolahPage() {
                               >
                                 <Eye className="w-4 h-4" />
                               </button>
-                              <button
-                                onClick={() => handleOpenEdit(item)}
-                                title="Ubah Data"
-                                className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
-                              >
-                                <Pencil className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleOpenHapus(item)}
-                                title="Hapus Data"
-                                className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                              {canEditSekolah && (
+                                <button
+                                  onClick={() => handleOpenEdit(item)}
+                                  title="Ubah Data"
+                                  className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
+                                >
+                                  <Pencil className="w-4 h-4" />
+                                </button>
+                              )}
+                              {canDeleteSekolah && (
+                                <button
+                                  onClick={() => handleOpenHapus(item)}
+                                  title="Hapus Data"
+                                  className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -454,20 +466,24 @@ export default function DataSekolahPage() {
                           >
                             <Eye size={15} strokeWidth={2.5} />
                           </button>
-                          <button
-                            onClick={() => handleOpenEdit(item)}
-                            className="p-2 transition-all bg-white border cursor-pointer hover:bg-amber-50 border-amber-100/60 text-amber-600 rounded-xl shadow-2xs active:scale-90"
-                            title="Ubah"
-                          >
-                            <Pencil size={15} strokeWidth={2.5} />
-                          </button>
-                          <button
-                            onClick={() => handleOpenHapus(item)}
-                            className="p-2 transition-all bg-white border cursor-pointer hover:bg-rose-50 border-red-100/60 text-rose-500 rounded-xl shadow-2xs active:scale-90"
-                            title="Hapus"
-                          >
-                            <Trash2 size={15} strokeWidth={2.5} />
-                          </button>
+                          {canEditSekolah && (
+                            <button
+                              onClick={() => handleOpenEdit(item)}
+                              className="p-2 transition-all bg-white border cursor-pointer hover:bg-amber-50 border-amber-100/60 text-amber-600 rounded-xl shadow-2xs active:scale-90"
+                              title="Ubah"
+                            >
+                              <Pencil size={15} strokeWidth={2.5} />
+                            </button>
+                          )}
+                          {canDeleteSekolah && (
+                            <button
+                              onClick={() => handleOpenHapus(item)}
+                              className="p-2 transition-all bg-white border cursor-pointer hover:bg-rose-50 border-red-100/60 text-rose-500 rounded-xl shadow-2xs active:scale-90"
+                              title="Hapus"
+                            >
+                              <Trash2 size={15} strokeWidth={2.5} />
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
