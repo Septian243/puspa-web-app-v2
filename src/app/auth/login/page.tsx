@@ -31,36 +31,43 @@ export default function LoginPage() {
     onSuccess: (data) => {
       localStorage.setItem("user", JSON.stringify(data));
 
-      const role = (data.role || "").toLowerCase();
+      const normalizedRole = (data.role || "").toLowerCase();
+      let targetPath = "/";
 
-      if (role === "admin" || role.startsWith("admin-")) {
-        router.push("/admin/dashboard");
-        return;
+      if (normalizedRole === "admin" || normalizedRole.startsWith("admin-")) {
+        targetPath = "/admin/dashboard";
+      } else {
+        switch (normalizedRole) {
+          case "owner":
+          case "manager":
+            targetPath = "/owner/dashboard-Owner";
+            break;
+          case "terapis":
+          case "asesor":
+            targetPath = "/terapis/dashboard";
+            break;
+          case "orangtua":
+          case "user":
+            targetPath = "/orangtua/dashboard";
+            break;
+          case "sekolah":
+            targetPath = "/sekolah/dashboard";
+            break;
+          default:
+            if (data.permissions?.includes("access_admin")) {
+              targetPath = "/admin/dashboard";
+            }
+        }
       }
 
-      switch (role) {
-        case "owner":
-        case "manager":
-          router.push("/owner/dashboard-Owner");
-          break;
-        case "terapis":
-        case "asesor":
-          router.push("/terapis/dashboard");
-          break;
-        case "orangtua":
-        case "user":
-          router.push("/orangtua/dashboard");
-          break;
-        case "sekolah":
-          router.push("/sekolah/dashboard");
-          break;
-        default:
-          if (data.permissions?.includes("access_admin")) {
-            router.push("/admin/dashboard");
-          } else {
-            router.push("/");
-          }
-      }
+      router.push(targetPath);
+
+      // Fallback direct redirect jika router.push tidak merespons dalam 300ms
+      setTimeout(() => {
+        if (typeof window !== "undefined" && window.location.pathname.includes("/auth/login")) {
+          window.location.href = targetPath;
+        }
+      }, 300);
     },
     onError: (error: LoginErrorResponse) => {
       setFieldError(error);
@@ -70,7 +77,23 @@ export default function LoginPage() {
   const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFieldError({});
-    loginMutation.mutate({ identifier, password });
+
+    const trimmedIdentifier = identifier.trim();
+    if (!trimmedIdentifier) {
+      setFieldError({ identifier: ["Email atau username wajib diisi."] });
+      return;
+    }
+    if (trimmedIdentifier.length < 3) {
+      setFieldError({ identifier: ["Email atau username minimal 3 karakter."] });
+      return;
+    }
+
+    if (!password) {
+      setFieldError({ password: ["Kata sandi wajib diisi."] });
+      return;
+    }
+
+    loginMutation.mutate({ identifier: trimmedIdentifier, password });
   };
 
   return (
@@ -166,11 +189,16 @@ export default function LoginPage() {
                 <input
                   type="text"
                   value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
+                  onChange={(e) => {
+                    setIdentifier(e.target.value);
+                    if (fieldError.identifier || fieldError.general) {
+                      setFieldError((prev) => ({ ...prev, identifier: undefined, general: undefined }));
+                    }
+                  }}
                   required
                   placeholder="Masukkan username atau email"
                   className={`w-full pl-12 pr-4 py-3.5 bg-gray-55 border rounded-xl outline-none transition-all text-gray-700
-                    ${fieldError.identifier ? "border-red-305 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10 hover:border-gray-300"}`}
+                    ${fieldError.identifier ? "border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10 hover:border-gray-300"}`}
                 />
               </div>
               {fieldError.identifier && (
@@ -204,16 +232,21 @@ export default function LoginPage() {
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldError.password || fieldError.general) {
+                      setFieldError((prev) => ({ ...prev, password: undefined, general: undefined }));
+                    }
+                  }}
                   required
                   placeholder="Masukkan kata sandi"
                   className={`w-full pl-12 pr-12 py-3.5 bg-gray-55 border rounded-xl outline-none transition-all text-gray-700 font-medium
-                    ${fieldError.password ? "border-red-305 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10 hover:border-gray-300"}`}
+                    ${fieldError.password ? "border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/10" : "border-gray-200 focus:border-[#2B7A75] focus:bg-white focus:ring-4 focus:ring-[#2B7A75]/10 hover:border-gray-300"}`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-4 flex items-center justify-center text-gray-400 hover:text-gray-605 transition-colors"
+                  className="absolute inset-y-0 right-0 pr-4 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
                 >
                   {showPassword ? (
                     <EyeOff className="h-5 w-5" />
@@ -226,7 +259,7 @@ export default function LoginPage() {
                 <motion.p
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
-                  className="text-red-505 text-xs mt-1.5 ml-1 font-medium"
+                  className="text-red-500 text-xs mt-1.5 ml-1 font-medium"
                 >
                   {fieldError.password[0]}
                 </motion.p>
@@ -235,7 +268,7 @@ export default function LoginPage() {
 
             {/* General Error */}
             <AnimatePresence>
-              {fieldError.general && (
+              {(fieldError.general || fieldError.message?.[0]) && (
                 <motion.div
                   initial={{ opacity: 0, y: -10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -246,7 +279,7 @@ export default function LoginPage() {
                     <ShieldCheck className="w-4 h-4 text-red-500" />
                   </div>
                   <p className="text-red-600 text-sm font-medium leading-tight">
-                    {fieldError.general}
+                    {fieldError.general || fieldError.message?.[0]}
                     {fieldError.needsEmailVerification && fieldError.verificationUserId && (
                       <>
                         {" "}
@@ -272,17 +305,19 @@ export default function LoginPage() {
             <div className="pt-2">
               <motion.button
                 whileHover={
-                  isFilled && !loginMutation.isPending ? { scale: 1.01 } : {}
+                  !loginMutation.isPending ? { scale: 1.01 } : {}
                 }
                 whileTap={
-                  isFilled && !loginMutation.isPending ? { scale: 0.98 } : {}
+                  !loginMutation.isPending ? { scale: 0.98 } : {}
                 }
                 type="submit"
-                disabled={loginMutation.isPending || !isFilled}
+                disabled={loginMutation.isPending}
                 className={`w-full py-4 rounded-xl flex items-center justify-center gap-2 font-bold text-base transition-all duration-300 ${
-                  isFilled && !loginMutation.isPending
+                  loginMutation.isPending
+                    ? "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200"
+                    : isFilled
                     ? "bg-[#2B7A75] text-white hover:bg-[#1E5C58] shadow-lg shadow-teal-500/30 cursor-pointer"
-                    : "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200"
+                    : "bg-[#2B7A75]/80 text-white/90 hover:bg-[#1E5C58] shadow-md shadow-teal-500/20 cursor-pointer"
                 }`}
               >
                 {loginMutation.isPending ? (
@@ -294,7 +329,7 @@ export default function LoginPage() {
                   <>
                     Masuk ke Akun
                     <ArrowRight
-                      className={`w-5 h-5 ${isFilled ? "opacity-100" : "opacity-0"} transition-opacity`}
+                      className="w-5 h-5 opacity-100 transition-opacity"
                     />
                   </>
                 )}
