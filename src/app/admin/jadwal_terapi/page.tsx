@@ -18,7 +18,7 @@ import {
   Lock,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { getSchedules, deleteSchedule, getTherapists, createSchedule, getChildren, updateSchedule } from "@/lib/api/jadwal_terapi";
+import { getSchedules, deleteSchedule, getTherapists, isVerifiedTherapist, createSchedule, getChildren, updateSchedule } from "@/lib/api/jadwal_terapi";
 import { showSuccessToast, handleApiError } from "@/lib/toast";
 import { createHandleChange } from "@/lib/formUtils";
 
@@ -232,7 +232,7 @@ function TambahJadwalModal({ open, onClose, terapiType, onSubmit, allData }: Tam
       getTherapists().then((res) => {
         if (Array.isArray(res)) {
           const map: Record<string, { id: string; name: string }[]> = {};
-          res.forEach((t: { therapist_id?: string; id?: string; therapist_name?: string; name?: string; therapist_section?: string }) => {
+          res.filter(isVerifiedTherapist).forEach((t: { therapist_id?: string; id?: string; therapist_name?: string; name?: string; therapist_section?: string }) => {
             const sec = t.therapist_section || "";
             if (!map[sec]) map[sec] = [];
             map[sec].push({
@@ -1274,7 +1274,7 @@ function EditModal({
       getTherapists().then((res) => {
         if (Array.isArray(res)) {
           const map: Record<string, { id: string; name: string }[]> = {};
-          res.forEach((t: { therapist_id?: string; id?: string; therapist_name?: string; name?: string; therapist_section?: string }) => {
+          res.filter(isVerifiedTherapist).forEach((t: { therapist_id?: string; id?: string; therapist_name?: string; name?: string; therapist_section?: string }) => {
             const sec = t.therapist_section || "";
             if (!map[sec]) map[sec] = [];
             map[sec].push({

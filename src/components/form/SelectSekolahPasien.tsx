@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Search, School, X, ChevronDown, Check, PenLine, Sparkles } from "lucide-react";
-import { getDaftarSekolah, getSchools, Sekolah } from "@/lib/api/data_sekolah";
+import { getDaftarSekolah, getSchools, isVerifiedSchool, Sekolah } from "@/lib/api/data_sekolah";
 
 interface SelectSekolahPasienProps {
   value: string;
@@ -28,17 +28,17 @@ export default function SelectSekolahPasien({
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Ambil daftar sekolah sistem dan sinkronkan mode awal
+  // Ambil daftar sekolah sistem yang sudah terverifikasi dan sinkronkan mode awal
   useEffect(() => {
-    const list = getDaftarSekolah();
+    const list = getDaftarSekolah().filter(isVerifiedSchool);
     if (list.length > 0) {
       setSchools(list);
     }
 
     getSchools()
       .then((liveList) => {
-        if (Array.isArray(liveList) && liveList.length > 0) {
-          setSchools(liveList);
+        if (Array.isArray(liveList)) {
+          setSchools(liveList.filter(isVerifiedSchool));
         }
       })
       .catch((err) => {
@@ -57,7 +57,9 @@ export default function SelectSekolahPasien({
 
   useEffect(() => {
     if (isOpen) {
-      getSchools().then((s) => setSchools(s)).catch(() => {});
+      getSchools()
+        .then((s) => setSchools(Array.isArray(s) ? s.filter(isVerifiedSchool) : []))
+        .catch(() => {});
     }
   }, [isOpen]);
 

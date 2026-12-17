@@ -58,6 +58,7 @@ export async function getAssessmentsAdmin(
 
       return {
         assessment_id: item.assessment_id,
+        child_id: item.child_id ?? null,
         nama: item.child_name,
         orangtua: item.guardian_name,
         telepon: item.guardian_phone,

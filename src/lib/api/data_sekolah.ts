@@ -47,6 +47,19 @@ export interface UpdateSchoolPayload {
   pic_name?: string;
 }
 
+export function isVerifiedSchool(
+  school: Pick<Sekolah, "status" | "verification_status">
+): boolean {
+  const status = String(school?.status ?? "").trim().toLowerCase();
+  const verificationStatus = String(school?.verification_status ?? "").trim().toLowerCase();
+  return (
+    status === "terverifikasi" ||
+    status === "verified" ||
+    verificationStatus === "verified" ||
+    verificationStatus === "terverifikasi"
+  );
+}
+
 export async function getSchools(search?: string): Promise<Sekolah[]> {
   const params: Record<string, string> = {};
   if (search && search.trim()) {

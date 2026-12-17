@@ -44,7 +44,7 @@ import {
   saveAssessmentAsessorByBidangLocal,
   parseTherapistOptionsByBidang,
 } from "@/lib/api/jadwal_observasi";
-import { getTherapists } from "@/lib/api/jadwal_terapi";
+import { getTherapists, getChildren } from "@/lib/api/jadwal_terapi";
 import FormDetailAsesment from "@/components/form/FormDetailAsesment";
 import { motion, AnimatePresence } from "framer-motion";
 import { handleApiError, showSuccessToast } from "@/lib/api-error";
@@ -54,6 +54,7 @@ import { handleApiError, showSuccessToast } from "@/lib/api-error";
 // =======================
 export interface Jadwal {
   assessment_id: number;
+  child_id?: string | null;
   nama: string;
   usia?: string;
   jenisKelamin?: string;
@@ -151,6 +152,40 @@ export default function JadwalAsesmenPage() {
   >(undefined);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [therapists, setTherapists] = useState<any[]>([]);
+  const [childSchoolMap, setChildSchoolMap] = useState<Record<string, string | null>>({});
+  const [childrenSchoolLoaded, setChildrenSchoolLoaded] = useState(false);
+
+  useEffect(() => {
+    if (tab !== "selesai" || childrenSchoolLoaded) return;
+    let isMounted = true;
+    getChildren()
+      .then((list) => {
+        if (!isMounted || !Array.isArray(list) || list.length === 0) return;
+        const map: Record<string, string | null> = {};
+        list.forEach((c: any) => {
+          const cid = String(c.child_id ?? c.id ?? "");
+          if (cid) {
+            map[cid] = c.school_id ?? null;
+          }
+        });
+        setChildSchoolMap(map);
+        setChildrenSchoolLoaded(true);
+      })
+      .catch(() => {
+        // Biarkan childrenSchoolLoaded = false agar tidak salah mengunci tombol jika akses /children dibatasi
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [tab, childrenSchoolLoaded]);
+
+  const hasPartnerSchool = (j: Jadwal): boolean => {
+    if (j.school_id) return true;
+    if (childrenSchoolLoaded && j.child_id && j.child_id in childSchoolMap) {
+      return Boolean(childSchoolMap[j.child_id]);
+    }
+    return true;
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -702,12 +737,18 @@ export default function JadwalAsesmenPage() {
                                 </AnimatePresence>
                               </div>
                             ) : (
+                              (() => {
+                                const canSendToSchool = hasPartnerSchool(j);
+                                return (
                               <div className="flex justify-center gap-2">
                                 {/* DROPDOWN SEKOLAH */}
                                 <div className="relative inline-block">
                                   <button
                                     type="button"
+                                    disabled={!canSendToSchool}
+                                    title={!canSendToSchool ? "Pasien tidak terafiliasi Mitra Sekolah" : undefined}
                                     onClick={(e) => {
+                                      if (!canSendToSchool) return;
                                       e.stopPropagation();
                                       setOpenDropdown(
                                         openDropdown?.assessment_id ===
@@ -720,14 +761,19 @@ export default function JadwalAsesmenPage() {
                                             },
                                       );
                                     }}
-                                    className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#80AAB1] text-white border-2 border-transparent rounded-xl hover:bg-[#6e99a0] transition-all shadow-sm"
+                                    className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold border-2 border-transparent rounded-xl transition-all shadow-sm ${
+                                      canSendToSchool
+                                        ? "cursor-pointer bg-[#80AAB1] text-white hover:bg-[#6e99a0]"
+                                        : "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none"
+                                    }`}
                                   >
                                     <Home className="w-3.5 h-3.5" /> Sekolah{" "}
                                     <ChevronDown className="w-3.5 h-3.5" />
                                   </button>
                                   <AnimatePresence>
-                                    {openDropdown?.assessment_id ===
-                                      j.assessment_id &&
+                                    {canSendToSchool &&
+                                      openDropdown?.assessment_id ===
+                                        j.assessment_id &&
                                       openDropdown?.role === "sekolah" && (
                                         <motion.div
                                           initial={{
@@ -967,6 +1013,8 @@ export default function JadwalAsesmenPage() {
                                   </AnimatePresence>
                                 </div>
                               </div>
+                                );
+                              })()
                             )}
                           </td>
                         </tr>
@@ -1070,12 +1118,18 @@ export default function JadwalAsesmenPage() {
                             </button>
                           </div>
                         ) : (
+                          (() => {
+                            const canSendToSchool = hasPartnerSchool(j);
+                            return (
                           <div className="grid grid-cols-3 gap-1.5">
                             {/* DROPDOWN SEKOLAH MOBILE */}
                             <div className="relative">
                               <button
                                 type="button"
+                                disabled={!canSendToSchool}
+                                title={!canSendToSchool ? "Pasien tidak terafiliasi Mitra Sekolah" : undefined}
                                 onClick={(e) => {
+                                  if (!canSendToSchool) return;
                                   e.stopPropagation();
                                   setOpenDropdown(
                                     openDropdown?.assessment_id ===
@@ -1088,15 +1142,20 @@ export default function JadwalAsesmenPage() {
                                         },
                                   );
                                 }}
-                                className="w-full py-2.5 bg-[#80AAB1] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1"
+                                className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1 ${
+                                  canSendToSchool
+                                    ? "bg-[#80AAB1] text-white cursor-pointer"
+                                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                                }`}
                               >
                                 <Home className="w-3.5 h-3.5 shrink-0" />{" "}
                                 <span className="truncate">Sekolah</span>
                                 <ChevronDown className="w-3 h-3 shrink-0" />
                               </button>
                               <AnimatePresence>
-                                {openDropdown?.assessment_id ===
-                                  j.assessment_id &&
+                                {canSendToSchool &&
+                                  openDropdown?.assessment_id ===
+                                    j.assessment_id &&
                                   openDropdown?.role === "sekolah" && (
                                     <motion.div
                                       initial={{ opacity: 0, y: 10 }}
@@ -1278,6 +1337,8 @@ export default function JadwalAsesmenPage() {
                               </AnimatePresence>
                             </div>
                           </div>
+                            );
+                          })()
                         )}
                       </div>
                     </div>
